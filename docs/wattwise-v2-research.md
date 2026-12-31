@@ -71,3 +71,22 @@ Full tuning replay and production lifecycle integration remain separate
 validation requirements.
 
 Protected test evaluation is not performed by this module.
+
+## Protected test evaluation
+
+The permanent protected test evaluator compares previously frozen
+champion and challenger artifacts without fitting any model.
+
+It verifies artifact fingerprints, feature compatibility, chronological
+boundaries, and target alignment before reporting test metrics.
+
+The frozen shadow-review policy is applied without automatic promotion.
+
+Retrospective predictions are retained outside Git for future residual,
+target distribution, and model performance monitoring.
+
+The reported test outcomes remain retrospective because historical
+forecast issue-time availability has not been independently verified.
+
+The test must not be reused for iterative hyperparameter selection.
+Any future candidate changes require new prospective validation.
