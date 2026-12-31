@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 from pathlib import Path
 
@@ -36,6 +35,8 @@ from electricity_predictor.modeling.live_contract.regression_validation import (
     load_live_training_dataset,
 )
 
+from electricity_predictor.modeling.lifecycle.research_integrity import require, sha256
+
 
 TIMESTAMP_COLUMN = "datetime_universal_time"
 HORIZONS = (1, 3, 6, 12, 24)
@@ -43,16 +44,8 @@ MINIMUM_CLASS_SUPPORT = 20
 PURGE_HOURS = 24
 
 
-def sha256(path: Path) -> str:
-    """Return the SHA-256 fingerprint of a file."""
-    with path.open("rb") as file:
-        return hashlib.file_digest(file, "sha256").hexdigest()
 
 
-def require(condition: bool, message: str) -> None:
-    """Enforce an experimental integrity requirement."""
-    if not condition:
-        raise ValueError(message)
 
 
 def split_calibration_data(
@@ -449,6 +442,7 @@ def run_calibration(root: Path, output: Path) -> None:
 
 
 def main() -> None:
+    """Parse command-line arguments and execute the requested workflow."""
     parser = argparse.ArgumentParser(description=__doc__)
 
     parser.add_argument("--root", type=Path, required=True)

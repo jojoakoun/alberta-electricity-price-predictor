@@ -29,10 +29,7 @@ from electricity_predictor.modeling.live_contract.live_model_datasets import (
     load_live_feature_source,
     build_live_modeling_dataset,
 )
-from electricity_predictor.modeling.lifecycle.probability_calibration import (
-    require,
-    sha256,
-)
+from electricity_predictor.modeling.lifecycle.research_integrity import require, sha256
 from electricity_predictor.modeling.lifecycle.research_workflow import (
     validate_hourly,
 )
@@ -47,6 +44,7 @@ HORIZONS = (1, 3, 6, 12, 24)
 
 def regression_metrics(y, predictions, spike_threshold):
 
+    """Calculate regression performance for a forecast horizon."""
     y = np.asarray(y, dtype=float)
     predictions = np.asarray(predictions, dtype=float)
 
@@ -76,6 +74,7 @@ def regression_metrics(y, predictions, spike_threshold):
 
 def classification_metrics(y, probabilities, threshold):
 
+    """Evaluate spike probabilities and threshold-based decisions."""
     y = np.asarray(y)
     probabilities = np.asarray(probabilities, dtype=float)
 
@@ -147,6 +146,7 @@ def classification_eligible(champion, challenger, best_baseline_ap):
 
 def verified_model(path, expected_hash):
 
+    """Load a model after verifying its recorded fingerprint."""
     require(
         sha256(path) == expected_hash,
         f"Model fingerprint mismatch: {path}",
@@ -157,6 +157,7 @@ def verified_model(path, expected_hash):
 
 def positive_probabilities(model, features):
 
+    """Extract probabilities associated with the positive class."""
     require(
         list(model.classes_) == [0, 1],
         "Unexpected classifier class order.",
@@ -173,6 +174,7 @@ def run_evaluation(
     frozen_manifest_hash: str,
 ):
 
+    """Evaluate frozen candidates using the protected test contract."""
     root = snapshot / "ml_evaluation"
 
     frozen = root / "frozen_candidate"
@@ -584,6 +586,7 @@ def run_evaluation(
 
 def main():
 
+    """Parse command-line arguments and execute the requested workflow."""
     parser = argparse.ArgumentParser(description=__doc__)
 
     parser.add_argument("--snapshot", type=Path, required=True)

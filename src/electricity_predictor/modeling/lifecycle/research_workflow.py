@@ -44,11 +44,8 @@ from electricity_predictor.modeling.live_contract.classification_validation impo
 from electricity_predictor.modeling.classification.spike_definition import (
     calculate_iqr_spike_threshold,
 )
-from electricity_predictor.modeling.lifecycle.probability_calibration import (
-    require,
-    sha256,
-    run_calibration,
-)
+from electricity_predictor.modeling.lifecycle.probability_calibration import run_calibration
+from electricity_predictor.modeling.lifecycle.research_integrity import require, sha256
 
 
 TIME_COLUMN = "datetime_universal_time"
@@ -579,6 +576,7 @@ def run_tuning(
 
 def main() -> None:
 
+    """Parse command-line arguments and execute the requested workflow."""
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
 
