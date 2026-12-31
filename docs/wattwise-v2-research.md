@@ -45,3 +45,29 @@ point-in-time operational forecasting performance.
 - Drift monitoring: pending.
 - Production lifecycle wiring: pending.
 - Production deployment: unchanged.
+
+## Research workflow orchestration
+
+The `modeling.lifecycle.research_workflow` module exposes:
+
+- `refresh`: create separate AESO historical snapshots.
+- `prepare`: materialize frozen development datasets.
+- `tune`: reuse existing chronological model-selection functions.
+- `calibrate`: invoke the permanent probability calibration module.
+
+Run the CLI help:
+
+    python -m electricity_predictor.modeling.lifecycle.research_workflow --help
+
+Existing datasets must never be overwritten. Each experiment uses
+a new output directory.
+
+The research workflow preserves finalized historical actual prices,
+uses the latest available non-null AESO forecast revisions, and records
+source and output fingerprints.
+
+Phase 2 integration replays the frozen development datasets.
+Full tuning replay and production lifecycle integration remain separate
+validation requirements.
+
+Protected test evaluation is not performed by this module.
