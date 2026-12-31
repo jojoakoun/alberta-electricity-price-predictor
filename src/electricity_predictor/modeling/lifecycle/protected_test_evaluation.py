@@ -31,7 +31,7 @@ from electricity_predictor.modeling.live_contract.live_model_datasets import (
     build_live_modeling_dataset,
 )
 from electricity_predictor.modeling.lifecycle.research_integrity import require, sha256
-from electricity_predictor.modeling.lifecycle.research_workflow import (
+from electricity_predictor.modeling.lifecycle.research_temporal import (
     validate_hourly,
 )
 from electricity_predictor.modeling.lifecycle.champion_challenger_comparison import (
@@ -39,8 +39,10 @@ from electricity_predictor.modeling.lifecycle.champion_challenger_comparison imp
 )
 
 
-TIME_COLUMN = "datetime_universal_time"
-HORIZONS = (1, 3, 6, 12, 24)
+from electricity_predictor.contracts.columns import (
+    DATETIME_COLUMN as TIME_COLUMN,
+    SUPPORTED_FORECAST_HORIZONS_HOURS as HORIZONS,
+)
 
 
 def regression_metrics(y, predictions, spike_threshold):

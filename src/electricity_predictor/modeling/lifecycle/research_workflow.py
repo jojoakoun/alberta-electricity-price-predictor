@@ -48,110 +48,22 @@ from electricity_predictor.modeling.lifecycle.probability_calibration import run
 from electricity_predictor.modeling.lifecycle.research_integrity import require, sha256
 
 
-TIME_COLUMN = "datetime_universal_time"
-HORIZONS = (1, 3, 6, 12, 24)
-PURGE_HOURS = max(HORIZONS)
+from electricity_predictor.modeling.lifecycle.research_temporal import (
+    HORIZONS,
+    PURGE_HOURS,
+    TIME_COLUMN,
+    validate_hourly,
+    validate_temporal_boundaries,
+)
 
 
-def validate_hourly(frame: pd.DataFrame) -> None:
-    """Reject duplicate, unordered, or non-hourly timestamps."""
-    times = pd.to_datetime(frame[TIME_COLUMN], utc=True)
-
-    require(len(times) > 0, "Empty dataset.")
-    require(not times.isna().any(), "Missing timestamps.")
-    require(times.is_unique, "Duplicate timestamps.")
-    require(
-        times.is_monotonic_increasing,
-        "Unordered timestamps.",
-    )
-    require(
-        times.diff().dropna().eq(pd.Timedelta(hours=1)).all(),
-        "Missing or non-hourly observations.",
-    )
 
 
-def validate_temporal_boundaries(
-    train_start,
-    train_end,
-    validation_start,
-    validation_end,
-    test_start,
-    test_end,
-) -> None:
-    """Require separate chronological feature and target periods."""
-    values = [
-        pd.Timestamp(value)
-        for value in (
-            train_start, train_end,
-            validation_start, validation_end,
-            test_start, test_end,
-        )
-    ]
-
-    require(
-        all(value.tzinfo is not None for value in values),
-        "All split timestamps must be timezone-aware.",
-    )
-
-    values = [value.tz_convert("UTC") for value in values]
-
-    require(
-        all(left <= right for left, right in zip(values, values[1:])),
-        "Invalid chronological boundaries.",
-    )
-
-    require(
-        all(value == value.floor("h") for value in values),
-        "Split boundaries must align with hourly observations.",
-    )
-
-    a, b, c, d, e, f = values
-
-    require(
-        b + pd.Timedelta(hours=PURGE_HOURS) < c,
-        "Training targets overlap validation.",
-    )
-
-    require(
-        d + pd.Timedelta(hours=PURGE_HOURS) < e,
-        "Validation targets overlap protected test.",
-    )
-
-
-def build_snapshot(
-    historical_path: Path,
-    output: Path,
-    start_date: str,
-    end_date: str,
-    report_path: Path | None = None,
-) -> None:
-    """Create an immutable research snapshot using existing ingestion."""
-    require(not output.exists(), "Snapshot directory already exists.")
-
-    require(
-        pd.Timestamp(start_date) <= pd.Timestamp(end_date),
-        "Invalid API date range.",
-    )
-
-    historical_hash = sha256(historical_path)
-
-    historical = load_live_feature_source(historical_path)
-
-    report = (
-        json.loads(report_path.read_text())
-        if report_path is not None
-        else fetch_pool_price_report(start_date, end_date)
-    )
-
-    api = normalize_pool_price_report(report)
-
-    combined = combine_historical_and_api_data(
-        historical_data=historical,
-        api_data=api,
-    )
-
-    validate_hourly(combined)
-
+def _validate_snapshot_content(
+    historical: pd.DataFrame,
+    combined: pd.DataFrame,
+) -> pd.Timestamp:
+    """Verify finalized prices and reject missing historical observations."""
     previous = historical.copy()
     candidate = combined.copy()
 
@@ -196,6 +108,47 @@ def build_snapshot(
         "Internal missing actual prices.",
     )
 
+    return latest_finalized
+
+
+def build_snapshot(
+    historical_path: Path,
+    output: Path,
+    start_date: str,
+    end_date: str,
+    report_path: Path | None = None,
+) -> None:
+    """Create an immutable research snapshot using existing ingestion."""
+    require(not output.exists(), "Snapshot directory already exists.")
+
+    require(
+        pd.Timestamp(start_date) <= pd.Timestamp(end_date),
+        "Invalid API date range.",
+    )
+
+    historical_hash = sha256(historical_path)
+
+    historical = load_live_feature_source(historical_path)
+
+    report = (
+        json.loads(report_path.read_text())
+        if report_path is not None
+        else fetch_pool_price_report(start_date, end_date)
+    )
+
+    api = normalize_pool_price_report(report)
+
+    combined = combine_historical_and_api_data(
+        historical_data=historical,
+        api_data=api,
+    )
+
+    validate_hourly(combined)
+
+    latest_finalized = _validate_snapshot_content(
+        historical, combined
+    )
+
     require(
         sha256(historical_path) == historical_hash,
         "Historical source changed during snapshot creation.",
@@ -227,6 +180,60 @@ def build_snapshot(
     (output / "manifest.json").write_text(
         json.dumps(manifest, indent=2) + "\n"
     )
+
+
+def _build_development_split(
+    engineered: pd.DataFrame,
+    reference: pd.Series,
+    features: list[str],
+    targets: list[str],
+    name: str,
+    start: str | pd.Timestamp,
+    end: str | pd.Timestamp,
+) -> pd.DataFrame:
+    """Validate a development split and its aligned future targets."""
+    start = pd.Timestamp(start)
+    end = pd.Timestamp(end)
+
+    frame = engineered.loc[
+        engineered[TIME_COLUMN].between(start, end)
+    ].copy()
+
+    frame = frame.sort_values(TIME_COLUMN).reset_index(drop=True)
+
+    expected = pd.date_range(start, end, freq="h")
+
+    require(
+        pd.DatetimeIndex(frame[TIME_COLUMN]).equals(expected),
+        f"Incomplete {name} timestamps.",
+    )
+
+    require(
+        np.isfinite(
+            frame[features + targets].to_numpy(dtype=float)
+        ).all(),
+        f"Invalid {name} features or targets.",
+    )
+
+    for horizon, target in zip(HORIZONS, targets):
+
+        future_times = (
+            frame[TIME_COLUMN]
+            + pd.Timedelta(hours=horizon)
+        )
+
+        expected_target = reference.reindex(
+            future_times
+        ).to_numpy()
+
+        np.testing.assert_allclose(
+            frame[target].to_numpy(),
+            expected_target,
+            rtol=1e-9,
+            atol=1e-9,
+        )
+
+    return frame
 
 
 def prepare_development(
@@ -297,46 +304,9 @@ def prepare_development(
         ("validation", validation_start, validation_end),
     ):
 
-        start = pd.Timestamp(start)
-        end = pd.Timestamp(end)
-
-        frame = engineered.loc[
-            engineered[TIME_COLUMN].between(start, end)
-        ].copy()
-
-        frame = frame.sort_values(TIME_COLUMN).reset_index(drop=True)
-
-        expected = pd.date_range(start, end, freq="h")
-
-        require(
-            pd.DatetimeIndex(frame[TIME_COLUMN]).equals(expected),
-            f"Incomplete {name} timestamps.",
+        frame = _build_development_split(
+            engineered, reference, features, targets, name, start, end
         )
-
-        require(
-            np.isfinite(
-                frame[features + targets].to_numpy(dtype=float)
-            ).all(),
-            f"Invalid {name} features or targets.",
-        )
-
-        for horizon, target in zip(HORIZONS, targets):
-
-            future_times = (
-                frame[TIME_COLUMN]
-                + pd.Timedelta(hours=horizon)
-            )
-
-            expected_target = reference.reindex(
-                future_times
-            ).to_numpy()
-
-            np.testing.assert_allclose(
-                frame[target].to_numpy(),
-                expected_target,
-                rtol=1e-9,
-                atol=1e-9,
-            )
 
         splits[name] = frame
 
@@ -424,6 +394,61 @@ def load_development(root: Path) -> tuple[pd.DataFrame, pd.DataFrame]:
     return train, validation
 
 
+def _calculate_validation_baselines(
+    horizon: int,
+    task: str,
+    target: pd.Series,
+    validation: pd.DataFrame,
+    spike_threshold: float | None,
+) -> list[dict]:
+    """Calculate fixed persistence baseline metrics."""
+    baselines = []
+
+    for name, column in (
+        ("observed_persistence", "actual_price_lag_24h"),
+        ("aeso_forecast_persistence", "forecast_price"),
+    ):
+
+        scores = validation[column]
+
+        baseline = {
+            "horizon_hours": horizon,
+            "model": name,
+        }
+
+        if task == "regression":
+
+            baseline.update({
+                "mae": mean_absolute_error(target, scores),
+                "rmse": root_mean_squared_error(target, scores),
+            })
+
+        else:
+
+            predictions = (
+                scores > spike_threshold
+            ).astype(int)
+
+            baseline.update({
+                "precision": precision_score(
+                    target, predictions, zero_division=0
+                ),
+                "recall": recall_score(
+                    target, predictions, zero_division=0
+                ),
+                "f1": f1_score(
+                    target, predictions, zero_division=0
+                ),
+                "average_precision":
+                    average_precision_score(target, scores),
+                "no_skill_average_precision": float(target.mean()),
+            })
+
+        baselines.append(baseline)
+
+    return baselines
+
+
 def run_tuning(
     root: Path,
     task: str,
@@ -493,47 +518,11 @@ def run_tuning(
 
         results.append(result)
 
-        for name, column in (
-            ("observed_persistence", "actual_price_lag_24h"),
-            ("aeso_forecast_persistence", "forecast_price"),
-        ):
-
-            scores = validation[column]
-
-            baseline = {
-                "horizon_hours": horizon,
-                "model": name,
-            }
-
-            if task == "regression":
-
-                baseline.update({
-                    "mae": mean_absolute_error(target, scores),
-                    "rmse": root_mean_squared_error(target, scores),
-                })
-
-            else:
-
-                predictions = (
-                    scores > spike_threshold
-                ).astype(int)
-
-                baseline.update({
-                    "precision": precision_score(
-                        target, predictions, zero_division=0
-                    ),
-                    "recall": recall_score(
-                        target, predictions, zero_division=0
-                    ),
-                    "f1": f1_score(
-                        target, predictions, zero_division=0
-                    ),
-                    "average_precision":
-                        average_precision_score(target, scores),
-                    "no_skill_average_precision": float(target.mean()),
-                })
-
-            baselines.append(baseline)
+        baselines.extend(
+            _calculate_validation_baselines(
+                horizon, task, target, validation, spike_threshold
+            )
+        )
 
     output.mkdir()
 
