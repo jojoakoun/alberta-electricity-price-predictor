@@ -6,6 +6,7 @@ import { AppLayout } from "../layout/AppLayout";
 import { LearnPage } from "../pages/LearnPage";
 import { NowPage } from "../pages/NowPage";
 import { ProjectPage } from "../pages/ProjectPage";
+import { ReliabilityPage } from "../pages/ReliabilityPage";
 import { TodayPage } from "../pages/TodayPage";
 
 export const router = createBrowserRouter([
@@ -19,6 +20,10 @@ export const router = createBrowserRouter([
       {
         path: "/today",
         element: <TodayPage />,
+      },
+      {
+        path: "/reliability",
+        element: <ReliabilityPage />,
       },
       {
         path: "/learn",

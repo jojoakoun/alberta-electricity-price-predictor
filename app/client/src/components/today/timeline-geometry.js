@@ -16,7 +16,9 @@ export function buildPriceDomain(forecasts) {
   const verticalMargin = Math.max(rawRange * 0.16, 0.4);
 
   return {
-    domainMinimum: Math.max(0, rawMinimum - verticalMargin),
+    domainMinimum: rawMinimum < 0
+      ? rawMinimum - verticalMargin
+      : Math.max(0, rawMinimum - verticalMargin),
     domainMaximum: rawMaximum + verticalMargin,
   };
 }

@@ -183,7 +183,7 @@ describe("TimelineOverview", () => {
 
       expect(
         screen.getByText(
-          /The first point is the current AESO market price/i,
+          /The current market price is shown when available/i,
         ),
       ).toBeInTheDocument();
 

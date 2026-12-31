@@ -1,4 +1,5 @@
 import "../styles/now.css";
+import { ConsumerEvidenceLinks } from "../components/ConsumerEvidenceLinks";
 
 import {
   ArrowRight,
@@ -139,6 +140,13 @@ export function NowPage() {
         <RecommendationCard data={data} />
       </AppReveal>
 
+      <div className="flex justify-end">
+        <Button variant="ghost" onClick={refreshNow} disabled={nowQuery.isFetching}>
+          <RefreshCw aria-hidden="true" size={16} className="mr-2" />
+          {copy.reliability.refreshMarket}
+        </Button>
+      </div>
+
       <AppReveal delay={110}>
         <Link
           aria-label={copy.pages.now.todayLink}
@@ -160,6 +168,7 @@ export function NowPage() {
           />
         </Link>
       </AppReveal>
+      <ConsumerEvidenceLinks />
     </div>
   );
 }

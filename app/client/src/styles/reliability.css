@@ -1,0 +1,27 @@
+.reliability-page { display: grid; gap: var(--space-4); }
+.reliability-toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-2); color: var(--color-text-muted); font-size: var(--font-size-caption); }
+.reliability-section { display: grid; gap: var(--space-3); min-width: 0; }
+.reliability-section > p, .reliability-details p, .reliability-task > p { color: var(--color-text-muted); line-height: 1.55; }
+.reliability-selector { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.reliability-selector button, .reliability-horizon { border: 1px solid var(--color-border); background: var(--color-surface); border-radius: var(--radius); padding: 0.6rem 1rem; min-height: 44px; cursor: pointer; }
+.reliability-selector button[aria-pressed="true"], .reliability-horizon[aria-pressed="true"] { color: var(--color-brand); border-color: var(--color-brand); background: var(--color-brand-surface); font-weight: 650; }
+.reliability-counts, .reliability-horizon-grid, .reliability-shift-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: var(--space-2); }
+.reliability-counts > div { background: var(--color-brand-surface); padding: var(--space-3); border-radius: var(--radius); }
+.reliability-counts p, .reliability-horizon small { color: var(--color-text-muted); font-size: var(--font-size-caption); }
+.reliability-counts strong { display: block; font-size: clamp(1.7rem, 4vw, 2.5rem); font-variant-numeric: tabular-nums; color: var(--color-brand); }
+.reliability-horizon { display: grid; gap: 0.25rem; text-align: left; min-width: 0; }
+.reliability-notice { background: var(--color-brand-surface); border-left: 3px solid var(--color-brand); padding: var(--space-3); }
+.reliability-task, .reliability-details[open] { display: grid; gap: var(--space-3); }
+.reliability-model { display: grid; gap: var(--space-2); padding: var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius); min-width: 0; overflow-wrap: anywhere; }
+.reliability-model-header { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: var(--space-2); }
+.reliability-tag { border-radius: 999px; background: var(--color-brand-surface); padding: 0.25rem 0.65rem; color: var(--color-brand); font-size: var(--font-size-caption); }
+.reliability-version, .reliability-support { color: var(--color-text-muted); font-size: var(--font-size-caption); }
+.reliability-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); gap: var(--space-3); }
+.reliability-metrics dt { font-size: var(--font-size-caption); color: var(--color-text-muted); }
+.reliability-metrics dd, .reliability-shift-value { font-weight: 700; font-size: var(--font-size-h2); font-variant-numeric: tabular-nums; }
+.reliability-details summary { cursor: pointer; color: var(--color-brand); font-weight: 650; min-height: 44px; align-content: center; }
+.reliability-shift-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); }
+.reliability-change { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-1) var(--space-2); border-bottom: 1px solid var(--color-border); padding-block: var(--space-2); overflow-wrap: anywhere; }
+.reliability-change small { grid-column: 1 / -1; color: var(--color-text-muted); }
+.reliability-link { width: fit-content; color: var(--color-brand); font-weight: 650; text-decoration: underline; text-underline-offset: 3px; }
+.reliability-disclaimer { color: var(--color-text-muted); font-size: var(--font-size-caption); }

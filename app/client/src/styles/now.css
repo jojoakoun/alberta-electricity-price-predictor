@@ -146,3 +146,12 @@
     letter-spacing: -0.015em;
   }
 }
+
+/* Keep important market-hour labels readable on narrow devices. */
+@media (max-width: 520px) {
+  .now-market-hour-row {
+    flex-wrap: wrap;
+    white-space: normal;
+    font-size: var(--font-size-caption);
+  }
+}

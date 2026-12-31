@@ -11,7 +11,7 @@ import { describe, expect, test } from "vitest";
 import { AppLayout } from "./AppLayout";
 
 describe("AppLayout", () => {
-  test("renders the three primary navigation destinations", () => {
+  test("renders primary navigation including Reliability", () => {
     const router = createMemoryRouter([
       {
         path: "/",
@@ -34,6 +34,10 @@ describe("AppLayout", () => {
     expect(
       screen.getAllByRole("link", { name: "Today" }).length,
     ).toBeGreaterThan(0);
+
+    expect(
+      screen.getAllByRole("link", { name: "Reliability" })[0],
+    ).toHaveAttribute("href", "/reliability");
 
     expect(
       screen.getAllByRole("link", { name: "Learn" }).length,

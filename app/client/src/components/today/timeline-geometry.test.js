@@ -51,6 +51,12 @@ describe("timeline geometry", () => {
     );
   });
 
+  test("includes negative price observations in the chart domain", () => {
+    const domain = buildPriceDomain([{ priceCents: -5 }, { priceCents: 4 }]);
+    expect(domain.domainMinimum).toBeLessThan(-5);
+    expect(domain.domainMaximum).toBeGreaterThan(4);
+  });
+
   test("builds a smooth guide through only the supplied points", () => {
     const points = [
       { x: 0, y: 10 },

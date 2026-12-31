@@ -1,3 +1,4 @@
+import { OperationalMonitoring } from "../components/project/OperationalMonitoring";
 import { ProjectAudience } from "../components/project/ProjectAudience";
 import {
   usePageAnalytics,
@@ -34,6 +35,8 @@ export function ProjectPage() {
       <EngineeringJourney />
 
       <EngineeringPrinciples />
+
+      <OperationalMonitoring />
 
       <TechnologyStack />
 

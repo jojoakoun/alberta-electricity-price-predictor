@@ -87,7 +87,7 @@ export function TimelineOverview({
   // When the current market price is already the lowest option,
   // treat the first chart point as the highlighted opportunity.
   const bestPointIndex = comparison === "current_lower"
-    ? 0
+    ? (currentPoint ? 0 : -1)
     : bestHorizon === undefined
       ? -1
       : points.findIndex(
@@ -128,7 +128,7 @@ export function TimelineOverview({
         </h2>
 
         <div
-          aria-label="Price recommendation legend"
+          aria-label={copy.reliability.legend}
           className="today-chart-legend"
         >
           <span>
@@ -160,7 +160,7 @@ export function TimelineOverview({
               aria-hidden="true"
               className="today-chart-legend-halo"
             />
-            Best option
+            {copy.reliability.bestOption}
           </span>
         </div>
 
@@ -168,10 +168,11 @@ export function TimelineOverview({
           id="price-trend-description"
           className="text-[var(--color-text-muted)]"
         >
-          {copy.forecast.priceTrendDescription}
+          {copy.reliability.forecastGuide}
         </p>
       </div>
 
+      <div className="today-chart-scroll" tabIndex={0} role="region" aria-label={copy.forecast.priceTrendTitle}>
       <svg
         aria-labelledby="price-trend-title"
         aria-describedby="price-trend-description"
@@ -270,6 +271,7 @@ export function TimelineOverview({
                   />
                 )}
 
+                <title>{formatAlbertaTime(forecast.targetTimeUtc)} · {formatElectricityPrice(forecast.priceCents)} ¢/kWh</title>
                 <circle
                   data-testid={
                     isCurrent
@@ -369,6 +371,7 @@ export function TimelineOverview({
           </text>
         ))}
       </svg>
+      </div>
 
       {persistenceReference && (
         <div

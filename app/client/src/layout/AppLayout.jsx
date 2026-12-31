@@ -5,6 +5,7 @@ import {
   House,
   Menu,
   X,
+  ShieldCheck,
 } from "lucide-react";
 import {
   useState,
@@ -30,6 +31,11 @@ const navigation = [
     to: "/today",
     label: () => copy.navigation.today,
     Icon: Clock3,
+  },
+  {
+    to: "/reliability",
+    label: () => copy.reliability.navigation,
+    Icon: ShieldCheck,
   },
   {
     to: "/learn",
@@ -155,7 +161,7 @@ export function AppLayout() {
             <span>{copy.brand.name}</span>
           </NavLink>
 
-          <div className="hidden items-center gap-2 md:flex">
+          <div className="hidden items-center gap-2 lg:flex">
             <nav
               aria-label={copy.language.mainNavigation}
               className="flex items-center gap-1"
@@ -194,7 +200,7 @@ export function AppLayout() {
               "rounded-[var(--radius)]",
               "text-[var(--color-text)]",
               "hover:bg-[var(--color-brand-surface)]",
-              "md:hidden",
+              "lg:hidden",
             ].join(" ")}
             onClick={() =>
               setMenuOpen((current) => !current)
@@ -219,7 +225,7 @@ export function AppLayout() {
               "bg-[var(--color-surface)]",
               "p-[var(--space-3)]",
               "shadow-[var(--shadow-card)]",
-              "md:hidden",
+              "lg:hidden",
             ].join(" ")}
           >
             <div className="mx-auto grid max-w-5xl gap-2">

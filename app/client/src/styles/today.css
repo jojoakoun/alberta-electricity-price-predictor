@@ -427,3 +427,7 @@
 }
 
 /* FINAL BEST OPTION HALO — END */
+
+.today-chart-scroll { overflow-x: auto; max-width: 100%; }
+.today-chart-scroll > svg { min-width: 580px; }
+.today-chart-scroll:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }

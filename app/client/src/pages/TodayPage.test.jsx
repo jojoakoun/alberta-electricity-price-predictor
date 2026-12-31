@@ -9,6 +9,7 @@ import {
   waitFor,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router";
 import {
   afterEach,
   beforeEach,
@@ -31,7 +32,7 @@ function renderPage() {
 
   return render(
     <QueryClientProvider client={queryClient}>
-      <TodayPage />
+      <MemoryRouter><TodayPage /></MemoryRouter>
     </QueryClientProvider>,
   );
 }

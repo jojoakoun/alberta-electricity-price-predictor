@@ -1,4 +1,5 @@
 import "../styles/today.css";
+import { ConsumerEvidenceLinks } from "../components/ConsumerEvidenceLinks";
 
 import {
   CalendarClock,
@@ -286,10 +287,18 @@ export function TodayPage() {
         </div>
       )}
 
+      <div className="flex justify-end">
+        <Button variant="ghost" onClick={refreshToday} disabled={todayQuery.isFetching}>
+          <RefreshCw aria-hidden="true" size={16} className="mr-2" />
+          {copy.reliability.refreshMarket}
+        </Button>
+      </div>
+
       <FreshnessLine
         confidence={data.confidence}
         sourceDataAtUtc={data.generatedAt}
       />
+      <ConsumerEvidenceLinks />
     </div>
   );
 }

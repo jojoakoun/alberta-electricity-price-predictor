@@ -1,4 +1,5 @@
 import "../styles/learn.css";
+import { EvidenceExplainer } from "../components/EvidenceExplainer";
 
 import {
   usePageAnalytics,
@@ -44,6 +45,10 @@ export function LearnPage() {
 
       <AppReveal delay={100}>
         <ConfidenceLevels />
+      </AppReveal>
+
+      <AppReveal delay={110}>
+        <EvidenceExplainer />
       </AppReveal>
 
       <AppReveal delay={120}>
