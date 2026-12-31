@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+from dataclasses import dataclass
 from pathlib import Path
 
 import joblib
@@ -166,15 +167,38 @@ def positive_probabilities(model, features):
     return model.predict_proba(features)[:, 1]
 
 
-def run_evaluation(
+@dataclass(frozen=True)
+class EvaluationInputs:
+    """Validated paths, feature contract, and test boundaries."""
+
+    frozen: Path
+    output: Path
+    manifest: dict
+    features: list[str]
+    source_path: Path
+    start: pd.Timestamp
+    end: pd.Timestamp
+    expected_rows: int
+    frozen_manifest_hash: str
+
+
+@dataclass(frozen=True)
+class VerifiedArtifacts:
+    """Model inventory and metadata verified against the manifest."""
+
+    champion_inventory: dict
+    cls_metadata: pd.DataFrame
+    spike_threshold: float
+
+
+def _validate_inputs(
     snapshot: Path,
     test_start: str,
     test_end: str,
     expected_rows: int,
     frozen_manifest_hash: str,
-):
-
-    """Evaluate frozen candidates using the protected test contract."""
+) -> EvaluationInputs:
+    """Validate immutable inputs before loading test observations."""
     root = snapshot / "ml_evaluation"
 
     frozen = root / "frozen_candidate"
@@ -260,6 +284,20 @@ def run_evaluation(
         "Protected test overlaps development targets.",
     )
 
+    return EvaluationInputs(
+        frozen, output, manifest, features, source_path,
+        start, end, expected_rows, frozen_manifest_hash,
+    )
+
+
+def _verify_artifacts(
+    inputs: EvaluationInputs,
+) -> VerifiedArtifacts:
+    """Verify champion and challenger artifacts before evaluation."""
+    frozen, manifest, start = (
+        inputs.frozen, inputs.manifest, inputs.start
+    )
+
     print("\n=== VERIFY ALL FROZEN CANDIDATE ARTIFACTS ===")
 
     for name, expected_hash in manifest["candidate_artifacts"].items():
@@ -314,6 +352,20 @@ def run_evaluation(
 
     print("CHAMPION_AND_CHALLENGER_ARTIFACTS=VERIFIED")
 
+    return VerifiedArtifacts(
+        champion_inventory, cls_metadata, spike_threshold
+    )
+
+
+def _prepare_test_data(
+    inputs: EvaluationInputs,
+) -> tuple[pd.DataFrame, pd.DataFrame, pd.Series]:
+    """Build and validate the protected feature and target population."""
+    source_path, features = inputs.source_path, inputs.features
+    start, end, expected_rows = (
+        inputs.start, inputs.end, inputs.expected_rows
+    )
+
     print("\n=== OPEN PROTECTED TEST DATA ===")
 
     source = load_live_feature_source(source_path)
@@ -358,6 +410,214 @@ def run_evaluation(
 
     print("Test rows:", len(test))
 
+    return test, x, reference
+
+
+def _resolve_model_artifacts(
+    name: str,
+    horizon: int,
+    inputs: EvaluationInputs,
+    artifacts: VerifiedArtifacts,
+) -> tuple[Path, str, Path, str, float]:
+    """Resolve frozen model paths, fingerprints and thresholds."""
+    frozen, manifest = inputs.frozen, inputs.manifest
+    champion_inventory = artifacts.champion_inventory
+    cls_metadata = artifacts.cls_metadata
+    spike_threshold = artifacts.spike_threshold
+
+    if name == "champion":
+
+        reg_item = champion_inventory[("regression", horizon)]
+        cls_item = champion_inventory[("classification", horizon)]
+
+        reg_path = Path(reg_item["path"])
+        cls_path = Path(cls_item["path"])
+
+        reg_hash = reg_item["sha256"]
+        cls_hash = cls_item["sha256"]
+
+        metadata = pd.read_csv(
+            cls_path.parent
+            / "selected_classification_model_metadata.csv"
+        ).set_index("horizon_hours")
+
+        row = metadata.loc[horizon]
+
+        require(
+            np.isclose(row["spike_threshold"], spike_threshold),
+            "Champion spike definition mismatch.",
+        )
+
+        threshold = float(row["decision_threshold"])
+
+    else:
+
+        reg_rel = (
+            f"regression/live_regression_model_{horizon}h.joblib"
+        )
+
+        cls_rel = (
+            f"classification/challenger_classifier_{horizon}h.joblib"
+        )
+
+        reg_path = frozen / reg_rel
+        cls_path = frozen / cls_rel
+
+        reg_hash = manifest["candidate_artifacts"][reg_rel]
+        cls_hash = manifest["candidate_artifacts"][cls_rel]
+
+        threshold = float(
+            cls_metadata.loc[horizon, "decision_threshold"]
+        )
+
+
+    return reg_path, reg_hash, cls_path, cls_hash, threshold
+
+
+def _evaluate_horizon(
+    horizon: int,
+    test: pd.DataFrame,
+    x: pd.DataFrame,
+    reference: pd.Series,
+    inputs: EvaluationInputs,
+    artifacts: VerifiedArtifacts,
+) -> tuple[list[dict], list[dict], dict, dict]:
+    """Evaluate baselines and frozen models for one forecast horizon."""
+    spike_threshold = artifacts.spike_threshold
+    prediction_log = {}
+    regression_rows = []
+    classification_rows = []
+    decisions = []
+
+    y = test[f"actual_price_target_{horizon}h"].to_numpy()
+
+    expected = reference.reindex(
+        test[TIME_COLUMN] + pd.Timedelta(hours=horizon)
+    ).to_numpy()
+
+    np.testing.assert_allclose(y, expected, rtol=1e-9, atol=1e-9)
+
+    labels = (y > spike_threshold).astype(int)
+
+    require(
+        set(np.unique(labels)) == {0, 1},
+        "Insufficient protected-test class support.",
+    )
+
+    prediction_log[f"actual_price_{horizon}h"] = y
+    prediction_log[f"actual_spike_{horizon}h"] = labels
+
+    regression_result = {}
+    classification_result = {}
+
+    baseline_maes = []
+    baseline_aps = []
+
+    for baseline, column in (
+        ("observed_persistence", "actual_price_lag_24h"),
+        ("aeso_forecast_persistence", "forecast_price"),
+    ):
+
+        scores = test[column].to_numpy()
+
+        reg = regression_metrics(y, scores, spike_threshold)
+
+        regression_rows.append({
+            "horizon_hours": horizon,
+            "model": baseline,
+            **reg,
+        })
+
+        ap = float(average_precision_score(labels, scores))
+
+        classification_rows.append({
+            "horizon_hours": horizon,
+            "model": baseline,
+            "average_precision": ap,
+        })
+
+        baseline_maes.append(reg["mae"])
+        baseline_aps.append(ap)
+
+    for name in ("champion", "challenger"):
+
+        reg_path, reg_hash, cls_path, cls_hash, threshold = (
+            _resolve_model_artifacts(
+                name, horizon, inputs, artifacts
+            )
+        )
+
+        reg_model = verified_model(reg_path, reg_hash)
+        cls_model = verified_model(cls_path, cls_hash)
+
+        prices = reg_model.predict(x)
+
+        probabilities = positive_probabilities(cls_model, x)
+
+        reg = regression_metrics(y, prices, spike_threshold)
+        cls = classification_metrics(labels, probabilities, threshold)
+
+        regression_result[name] = reg
+        classification_result[name] = cls
+
+        regression_rows.append({
+            "horizon_hours": horizon,
+            "model": name,
+            **reg,
+        })
+
+        classification_rows.append({
+            "horizon_hours": horizon,
+            "model": name,
+            **cls,
+        })
+
+        prediction_log[f"{name}_price_{horizon}h"] = prices
+
+        prediction_log[
+            f"{name}_spike_probability_{horizon}h"
+        ] = probabilities
+
+        prediction_log[
+            f"{name}_spike_prediction_{horizon}h"
+        ] = (probabilities >= threshold).astype(int)
+
+    reg_ok = regression_eligible(
+        regression_result["champion"],
+        regression_result["challenger"],
+        min(baseline_maes),
+    )
+
+    cls_ok = classification_eligible(
+        classification_result["champion"],
+        classification_result["challenger"],
+        max(baseline_aps),
+    )
+
+    decisions.append({
+        "horizon_hours": horizon,
+        "test_spikes": int(labels.sum()),
+        "regression_shadow_eligible": reg_ok,
+        "classification_shadow_eligible": cls_ok,
+    })
+
+    return (
+        regression_rows,
+        classification_rows,
+        decisions[0],
+        prediction_log,
+    )
+
+
+def _evaluate_models(
+    test: pd.DataFrame,
+    x: pd.DataFrame,
+    reference: pd.Series,
+    inputs: EvaluationInputs,
+    artifacts: VerifiedArtifacts,
+) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    """Collect per-horizon metrics, decisions and predictions."""
+
     prediction_log = pd.DataFrame({
         TIME_COLUMN: test[TIME_COLUMN],
         "observed_persistence": test["actual_price_lag_24h"],
@@ -369,161 +629,36 @@ def run_evaluation(
     decisions = []
 
     for horizon in HORIZONS:
-
-        y = test[f"actual_price_target_{horizon}h"].to_numpy()
-
-        expected = reference.reindex(
-            test[TIME_COLUMN] + pd.Timedelta(hours=horizon)
-        ).to_numpy()
-
-        np.testing.assert_allclose(y, expected, rtol=1e-9, atol=1e-9)
-
-        labels = (y > spike_threshold).astype(int)
-
-        require(
-            set(np.unique(labels)) == {0, 1},
-            "Insufficient protected-test class support.",
+        reg, cls, decision, predictions = _evaluate_horizon(
+            horizon, test, x, reference, inputs, artifacts
         )
 
-        prediction_log[f"actual_price_{horizon}h"] = y
-        prediction_log[f"actual_spike_{horizon}h"] = labels
+        regression_rows.extend(reg)
+        classification_rows.extend(cls)
+        decisions.append(decision)
 
-        regression_result = {}
-        classification_result = {}
-
-        baseline_maes = []
-        baseline_aps = []
-
-        for baseline, column in (
-            ("observed_persistence", "actual_price_lag_24h"),
-            ("aeso_forecast_persistence", "forecast_price"),
-        ):
-
-            scores = test[column].to_numpy()
-
-            reg = regression_metrics(y, scores, spike_threshold)
-
-            regression_rows.append({
-                "horizon_hours": horizon,
-                "model": baseline,
-                **reg,
-            })
-
-            ap = float(average_precision_score(labels, scores))
-
-            classification_rows.append({
-                "horizon_hours": horizon,
-                "model": baseline,
-                "average_precision": ap,
-            })
-
-            baseline_maes.append(reg["mae"])
-            baseline_aps.append(ap)
-
-        for name in ("champion", "challenger"):
-
-            if name == "champion":
-
-                reg_item = champion_inventory[("regression", horizon)]
-                cls_item = champion_inventory[("classification", horizon)]
-
-                reg_path = Path(reg_item["path"])
-                cls_path = Path(cls_item["path"])
-
-                reg_hash = reg_item["sha256"]
-                cls_hash = cls_item["sha256"]
-
-                metadata = pd.read_csv(
-                    cls_path.parent
-                    / "selected_classification_model_metadata.csv"
-                ).set_index("horizon_hours")
-
-                row = metadata.loc[horizon]
-
-                require(
-                    np.isclose(row["spike_threshold"], spike_threshold),
-                    "Champion spike definition mismatch.",
-                )
-
-                threshold = float(row["decision_threshold"])
-
-            else:
-
-                reg_rel = (
-                    f"regression/live_regression_model_{horizon}h.joblib"
-                )
-
-                cls_rel = (
-                    f"classification/challenger_classifier_{horizon}h.joblib"
-                )
-
-                reg_path = frozen / reg_rel
-                cls_path = frozen / cls_rel
-
-                reg_hash = manifest["candidate_artifacts"][reg_rel]
-                cls_hash = manifest["candidate_artifacts"][cls_rel]
-
-                threshold = float(
-                    cls_metadata.loc[horizon, "decision_threshold"]
-                )
-
-            reg_model = verified_model(reg_path, reg_hash)
-            cls_model = verified_model(cls_path, cls_hash)
-
-            prices = reg_model.predict(x)
-
-            probabilities = positive_probabilities(cls_model, x)
-
-            reg = regression_metrics(y, prices, spike_threshold)
-            cls = classification_metrics(labels, probabilities, threshold)
-
-            regression_result[name] = reg
-            classification_result[name] = cls
-
-            regression_rows.append({
-                "horizon_hours": horizon,
-                "model": name,
-                **reg,
-            })
-
-            classification_rows.append({
-                "horizon_hours": horizon,
-                "model": name,
-                **cls,
-            })
-
-            prediction_log[f"{name}_price_{horizon}h"] = prices
-
-            prediction_log[
-                f"{name}_spike_probability_{horizon}h"
-            ] = probabilities
-
-            prediction_log[
-                f"{name}_spike_prediction_{horizon}h"
-            ] = (probabilities >= threshold).astype(int)
-
-        reg_ok = regression_eligible(
-            regression_result["champion"],
-            regression_result["challenger"],
-            min(baseline_maes),
-        )
-
-        cls_ok = classification_eligible(
-            classification_result["champion"],
-            classification_result["challenger"],
-            max(baseline_aps),
-        )
-
-        decisions.append({
-            "horizon_hours": horizon,
-            "test_spikes": int(labels.sum()),
-            "regression_shadow_eligible": reg_ok,
-            "classification_shadow_eligible": cls_ok,
-        })
+        for column, values in predictions.items():
+            prediction_log[column] = values
 
     regression = pd.DataFrame(regression_rows)
     classification = pd.DataFrame(classification_rows)
     review = pd.DataFrame(decisions)
+
+    return regression, classification, review, prediction_log
+
+
+def _save_evaluation(
+    inputs: EvaluationInputs,
+    regression: pd.DataFrame,
+    classification: pd.DataFrame,
+    review: pd.DataFrame,
+    prediction_log: pd.DataFrame,
+) -> None:
+    """Persist evaluation outputs and artifact fingerprints."""
+    output = inputs.output
+    start, end = inputs.start, inputs.end
+    expected_rows = inputs.expected_rows
+    frozen_manifest_hash = inputs.frozen_manifest_hash
 
     output.mkdir()
 
@@ -562,6 +697,14 @@ def run_evaluation(
         json.dumps(evaluation_manifest, indent=2) + "\n"
     )
 
+
+def _print_evaluation_summary(
+    regression: pd.DataFrame,
+    classification: pd.DataFrame,
+    review: pd.DataFrame,
+) -> None:
+    """Display completed evaluation and shadow-review decisions."""
+
     print("\n=== FINAL REGRESSION COMPARISON ===")
 
     print(regression.round(6).to_string(index=False))
@@ -582,6 +725,26 @@ def run_evaluation(
     print("MODELS_RETRAINED=NO")
     print("MODELS_PROMOTED=NO")
     print("DEPLOYMENT_MODIFIED=NO")
+
+
+def run_evaluation(
+    snapshot: Path,
+    test_start: str,
+    test_end: str,
+    expected_rows: int,
+    frozen_manifest_hash: str,
+) -> None:
+    """Orchestrate protected evaluation without retraining or promotion."""
+    inputs = _validate_inputs(
+        snapshot, test_start, test_end, expected_rows, frozen_manifest_hash
+    )
+    artifacts = _verify_artifacts(inputs)
+    test, x, reference = _prepare_test_data(inputs)
+    regression, classification, review, prediction_log = _evaluate_models(
+        test, x, reference, inputs, artifacts
+    )
+    _save_evaluation(inputs, regression, classification, review, prediction_log)
+    _print_evaluation_summary(regression, classification, review)
 
 
 def main():
