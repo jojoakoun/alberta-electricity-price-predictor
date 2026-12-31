@@ -90,3 +90,26 @@ forecast issue-time availability has not been independently verified.
 
 The test must not be reused for iterative hyperparameter selection.
 Any future candidate changes require new prospective validation.
+
+## Makefile research interface
+
+Use `make research-help` to inspect the versioned research commands.
+
+Research configuration is isolated in `configs/research/wattwise-v2.mk`.
+Future evaluation periods require a new research profile.
+
+Use `make research-verify` to run research unit tests without fitting
+models or evaluating protected data.
+
+Use `make research-report` to read verified existing test outcomes.
+
+The current champion remains active because no challenger satisfied
+all frozen shadow-review criteria.
+
+Do not use the protected test for repeated tuning.
+
+The existing reset command can delete research snapshots. Preserve
+research artifacts before performing destructive maintenance.
+
+Candidate freezing and automatic research lifecycle wiring still
+require integration.

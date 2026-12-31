@@ -95,6 +95,7 @@ help:
 	@echo "6. Advanced lifecycle and maintenance"
 	@echo "  make lifecycle-run"
 	@echo "  make lifecycle-status"
+	@echo "  make research-help"
 	@echo "  make lifecycle-promote"
 	@echo "  make db-clean CONFIRM=YES"
 	@echo ""
@@ -629,3 +630,7 @@ analytics-reset:
 		-c "SELECT COUNT(*) AS remaining_analytics_events FROM analytics_events;"
 	@echo ""
 	@echo "ANALYTICS_RESET=PASS"
+
+
+# Modular research commands.
+include make/research.mk
