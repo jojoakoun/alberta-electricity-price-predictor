@@ -634,3 +634,6 @@ analytics-reset:
 
 # Modular research commands.
 include make/research.mk
+
+# Operational forecast monitoring
+include make/monitoring.mk

@@ -218,6 +218,8 @@ def predict_price_and_spike_for_horizon(
   ),
 ) -> dict:
   """Generate price and spike-risk predictions for one forecast horizon."""
+  regression_version = None
+  classification_version = None
   if (
     regression_metadata_path is None
     or classification_metadata_path is None
@@ -225,17 +227,19 @@ def predict_price_and_spike_for_horizon(
     (
       active_regression_path,
       active_classification_path,
-      _,
+      registry,
     ) = resolve_active_metadata_paths(
       registry_path=active_registry_path
     )
 
     if regression_metadata_path is None:
+      regression_version = registry["tasks"]["regression"]["model_version"]
       regression_metadata_path = (
         active_regression_path
       )
 
     if classification_metadata_path is None:
+      classification_version = registry["tasks"]["classification"]["model_version"]
       classification_metadata_path = (
         active_classification_path
       )
@@ -316,6 +320,19 @@ def predict_price_and_spike_for_horizon(
     ),
     "regression_model": regression_row["model_name"],
     "classification_model": classification_row["model_name"],
+    "regression_model_version": regression_version,
+    "classification_model_version": classification_version,
+    "regression_kind": (
+      "rule_reference" if isinstance(regression_artifact, dict) else "model"
+    ),
+    "classification_kind": (
+      "rule_reference" if isinstance(classification_artifact, dict) else "model_probability"
+    ),
+    "monitoring_features": {
+      name: float(features[name])
+      for name in ("forecast_price", "actual_price_lag_24h")
+      if name in features and not pd.isna(features[name])
+    },
     "forecast_kind": get_forecast_kind(
       regression_artifact
     ),

@@ -121,6 +121,13 @@ def test_save_successful_prediction_run_upserts_and_replaces_horizons() -> None:
     "summary": None,
   }
 
+  observation_query, observation_values = cursor.execute.call_args_list[2].args
+  assert "INSERT INTO forecast_observations" in observation_query
+  assert "ON CONFLICT (source_time_utc, horizon_hours) DO NOTHING" in observation_query
+  assert "issued_at < target_time" in observation_query
+  assert "actual_price IS NOT NULL" in observation_query
+  assert observation_values[0] == generated_at
+  assert len(json.loads(observation_values[1])) == 5
   connection.commit.assert_called_once()
 
 

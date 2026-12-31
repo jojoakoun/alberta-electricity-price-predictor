@@ -15,6 +15,7 @@ const {
 const {
   analyticsRouter,
 } = require("./routes/analytics");
+const { forecastReliabilityRouter } = require("./routes/forecast-reliability");
 const { healthRouter } = require("./routes/health");
 const { nowRouter } = require("./routes/now");
 const {
@@ -71,6 +72,7 @@ function createApp({
   );
 
   app.use("/api/v1", healthRouter);
+  app.use("/api/v1", forecastReliabilityRouter);
   app.use("/api/v1", nowRouter);
   app.use("/api/v1", todayRouter);
   app.use("/api/v1", analyticsRouter);
