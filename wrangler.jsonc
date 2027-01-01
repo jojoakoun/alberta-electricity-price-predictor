@@ -1,0 +1,57 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "wattwise",
+  "main": "cloudflare/index.js",
+  "compatibility_date": "2026-12-31",
+  "observability": {
+    "enabled": true
+  },
+  "triggers": {
+    "crons": ["10 * * * *"]
+  },
+  "containers": [
+    {
+      "class_name": "WebContainer",
+      "scheduling_policy": "durable_object",
+      "images": {
+        "base": {
+          "dockerfile": "./Dockerfile.web"
+        }
+      }
+    },
+    {
+      "class_name": "PredictionContainer",
+      "scheduling_policy": "durable_object",
+      "images": {
+        "base": {
+          "dockerfile": "./Dockerfile.worker"
+        }
+      }
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "WEB_CONTAINER",
+        "class_name": "WebContainer"
+      },
+      {
+        "name": "PREDICTION_CONTAINER",
+        "class_name": "PredictionContainer"
+      }
+    ]
+  },
+  "exports": {
+    "WebContainer": {
+      "type": "durable-object",
+      "storage": "sqlite"
+    },
+    "PredictionContainer": {
+      "type": "durable-object",
+      "storage": "sqlite"
+    }
+  },
+  "vars": {
+    "MODEL_RELEASE_SHA256": "ce26eb55027feddaab241f31753d8880edd3b3c9b2452b75612936780b58e6ad"
+  }
+}

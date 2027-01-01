@@ -1,6 +1,7 @@
 """Fetch and normalize AESO prices for research and operational refreshes."""
 
 import os
+from datetime import date, timedelta
 from typing import Any
 
 import pandas as pd
@@ -30,23 +31,75 @@ def fetch_pool_price_report(start_date: str, end_date: str) -> dict[str, Any]:
     raise ValueError("Missing AESO_API_SUBSCRIPTION_KEY in local environment.")
 
   url = f"{base_url}{configuration['api']['aeso_pool_price_endpoint']}"
-  params = {
-    "startDate": start_date,
-    "endDate": end_date,
-  }
-  headers = {
-    "API-KEY": subscription_key,
-  }
+  try:
+    start = date.fromisoformat(start_date)
+    end = date.fromisoformat(end_date)
+  except (TypeError, ValueError) as exc:
+    raise ValueError("Dates must use YYYY-MM-DD format.") from exc
 
-  response = requests.get(
-    url,
-    headers=headers,
-    params=params,
-    timeout=30,
-  )
-  response.raise_for_status()
+  if start.isoformat() != start_date or end.isoformat() != end_date:
+    raise ValueError("Dates must use YYYY-MM-DD format.")
 
-  return response.json()
+  if start > end:
+    raise ValueError("Start date must not be after end date.")
+
+  # Each request covers at most 30 inclusive market dates.
+  reports = []
+  current_start = start
+
+  while current_start <= end:
+    current_end = min(current_start + timedelta(days=29), end)
+
+    response = requests.get(
+      url,
+      headers={"API-KEY": subscription_key},
+      params={
+        "startDate": current_start.isoformat(),
+        "endDate": current_end.isoformat(),
+      },
+      timeout=30,
+    )
+
+    response.raise_for_status()
+    reports.append(response.json())
+
+    if current_end == end:
+      break
+
+    current_start = current_end + timedelta(days=1)
+
+  # Preserve the response contract for a single request.
+  if len(reports) == 1:
+    return reports[0]
+
+  records: list[dict[str, Any]] = []
+
+  for index, report in enumerate(reports, start=1):
+    payload = report.get("return") if isinstance(report, dict) else None
+
+    batch_records = (
+      payload.get("Pool Price Report")
+      if isinstance(payload, dict)
+      else None
+    )
+
+    if not isinstance(batch_records, list):
+      raise ValueError(
+        f"Invalid Pool Price Report in API batch {index}."
+      )
+
+    if not all(isinstance(record, dict) for record in batch_records):
+      raise ValueError(
+        f"Invalid price record in API batch {index}."
+      )
+
+    records.extend(batch_records)
+
+  return {
+    "return": {
+      "Pool Price Report": records,
+    }
+  }
 
 
 def normalize_pool_price_report(report: dict[str, Any]) -> pd.DataFrame:

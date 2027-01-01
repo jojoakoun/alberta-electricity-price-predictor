@@ -446,6 +446,9 @@ def train_live_lifecycle_candidate(
   classification_results_path: Path = (
     CLASSIFICATION_RESULTS_PATH
   ),
+  *,
+  reuse_validated: bool = False,
+  workers: int = 2,
 ) -> tuple[
   Path,
   Path,
@@ -481,6 +484,40 @@ def train_live_lifecycle_candidate(
     candidate_manifest
   )
 
+  (
+    train_data,
+    validation_data,
+    _protected_test_data,
+    _split_manifest,
+  ) = load_frozen_candidate_splits(
+    candidate_manifest
+  )
+
+  if reuse_validated:
+    from electricity_predictor.modeling.lifecycle.retraining_selection import (
+      revalidate_champion_configurations,
+      validate_champion_test_boundary,
+    )
+
+    # The candidate's frozen development split is the only input to validation.
+    # Neither historical validation scores nor test rows choose a configuration.
+    validate_champion_test_boundary(
+      candidate_manifest["current_champion"],
+      _protected_test_data[DATETIME_COLUMN].min(),
+    )
+    candidate_manifest["training_selection_mode"] = "reuse_validated"
+    selection_directory = Path(candidate_manifest["candidate_directory"]) / "revalidation"
+    (
+      regression_results_path,
+      classification_results_path,
+    ) = revalidate_champion_configurations(
+      candidate_manifest["current_champion"],
+      train_data,
+      validation_data,
+      selection_directory,
+      workers=workers,
+    )
+
   regression_results = (
     load_selected_results(
       path=regression_results_path,
@@ -511,15 +548,6 @@ def train_live_lifecycle_candidate(
       "Classification results must use one "
       "shared spike threshold."
     )
-
-  (
-    train_data,
-    validation_data,
-    _protected_test_data,
-    _split_manifest,
-  ) = load_frozen_candidate_splits(
-    candidate_manifest
-  )
 
   training_data = (
     build_final_candidate_training_data(

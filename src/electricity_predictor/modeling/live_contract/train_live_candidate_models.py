@@ -332,6 +332,8 @@ def train_regression_candidates(
       training_data[target_column],
     )
 
+    print(f"[retrain] regression {horizon}h final fit completed", flush=True)
+
     artifact_path = (
       artifact_directory
       / f"live_regression_model_{horizon}h.joblib"
@@ -489,6 +491,8 @@ def train_classification_candidates(
       ],
       sample_weight=sample_weight,
     )
+
+    print(f"[retrain] classification {horizon}h final fit completed", flush=True)
 
     artifact_path = (
       artifact_directory

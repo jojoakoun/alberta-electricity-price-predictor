@@ -7,7 +7,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 WORKER_CONFIG = ROOT / "railway.worker.json"
 PYPROJECT = ROOT / "pyproject.toml"
-MAKEFILE = ROOT / "Makefile"
+MAKEFILE = ROOT / "make" / "operations.mk"
 
 
 def load_worker_config() -> dict:

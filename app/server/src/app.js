@@ -15,12 +15,14 @@ const {
 const {
   analyticsRouter,
 } = require("./routes/analytics");
+const { forecastReliabilityRouter } = require("./routes/forecast-reliability");
 const { healthRouter } = require("./routes/health");
 const { nowRouter } = require("./routes/now");
 const {
   privateAnalyticsRouter,
 } = require("./routes/private-analytics");
 const { todayRouter } = require("./routes/today");
+const { marketEvidenceRouter } = require("./routes/market-evidence");
 
 const DEFAULT_CLIENT_DIST_PATH = path.resolve(
   __dirname,
@@ -71,8 +73,10 @@ function createApp({
   );
 
   app.use("/api/v1", healthRouter);
+  app.use("/api/v1", forecastReliabilityRouter);
   app.use("/api/v1", nowRouter);
   app.use("/api/v1", todayRouter);
+  app.use("/api/v1", marketEvidenceRouter);
   app.use("/api/v1", analyticsRouter);
   app.use(
     "/api/v1",

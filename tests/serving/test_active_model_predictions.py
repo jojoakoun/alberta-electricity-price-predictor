@@ -321,3 +321,7 @@ def test_predict_price_and_spike_for_horizon_resolves_active_registry(
   assert result[
     "classification_model"
   ] == "dummy_classification"
+
+  assert result["regression_model_version"] == registry["tasks"]["regression"]["model_version"]
+  assert result["classification_model_version"] == registry["tasks"]["classification"]["model_version"]
+  assert result["monitoring_features"] == {"forecast_price": 50.0}

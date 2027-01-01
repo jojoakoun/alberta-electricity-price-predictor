@@ -16,6 +16,7 @@ export function isLowerPriceOpportunity(comparison) {
 export function getActionableForecasts(
   forecasts,
   currentPriceSourceAtUtc,
+  viewedAt = Date.now(),
 ) {
   if (!Array.isArray(forecasts)) {
     throw new TypeError(
@@ -23,13 +24,12 @@ export function getActionableForecasts(
     );
   }
 
-  if (!currentPriceSourceAtUtc) {
-    return forecasts;
-  }
+  const now = new Date(viewedAt).getTime();
+  const sourceTime = currentPriceSourceAtUtc
+    ? new Date(currentPriceSourceAtUtc).getTime()
+    : now;
 
-  const referenceTime = new Date(
-    currentPriceSourceAtUtc,
-  ).getTime();
+  const referenceTime = Math.max(now, sourceTime);
 
   if (!Number.isFinite(referenceTime)) {
     throw new TypeError(

@@ -1,20 +1,6 @@
-<svg
-  xmlns="http://www.w3.org/2000/svg"
-  viewBox="0 0 64 64"
-  role="img"
-  aria-labelledby="title"
->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title">
   <title id="title">WattWise</title>
-
-  <rect
-    width="64"
-    height="64"
-    rx="16"
-    fill="#0f766e"
-  />
-
-  <path
-    d="M37 8 17 35h13l-3 21 20-29H34l3-19Z"
-    fill="#ffffff"
-  />
+  <rect width="64" height="64" rx="14" fill="#c9f45c"/>
+  <path d="M14 17h7l7 22 5-15 5 0 5 15 7-22h7L46 48h-6l-5-14-5 14h-6z" fill="#111827"/>
+  <path d="M35 8l-7 12h7l-2 8 10-14h-8z" fill="#111827"/>
 </svg>

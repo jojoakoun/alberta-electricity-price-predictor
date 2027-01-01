@@ -3,7 +3,7 @@ import { forwardRef } from "react";
 const variantClasses = {
   primary: [
     "bg-[var(--color-brand)]",
-    "text-[var(--color-surface)]",
+    "text-[var(--color-on-brand)]",
     "hover:opacity-90",
   ].join(" "),
 

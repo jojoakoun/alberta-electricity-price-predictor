@@ -9,6 +9,9 @@ from electricity_predictor.features.feature_columns import (
 from electricity_predictor.storage.postgres import (
   get_database_connection,
 )
+from electricity_predictor.worker.forecast_observations import (
+  record_first_issues,
+)
 
 
 FORECAST_KINDS = frozenset({
@@ -200,6 +203,8 @@ def save_successful_prediction_run(
         """,
         records,
       )
+
+      record_first_issues(cursor, generated_at, ordered_decisions)
 
     connection.commit()
 

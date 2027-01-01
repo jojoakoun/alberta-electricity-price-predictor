@@ -1,12 +1,12 @@
 import {
   createBrowserRouter,
+  Navigate,
 } from "react-router";
 
 import { AppLayout } from "../layout/AppLayout";
 import { LearnPage } from "../pages/LearnPage";
-import { NowPage } from "../pages/NowPage";
-import { ProjectPage } from "../pages/ProjectPage";
-import { TodayPage } from "../pages/TodayPage";
+import { MarketPage } from "../pages/MarketPage";
+import { ReliabilityPage } from "../pages/ReliabilityPage";
 
 export const router = createBrowserRouter([
   {
@@ -14,11 +14,15 @@ export const router = createBrowserRouter([
     children: [
       {
         path: "/",
-        element: <NowPage />,
+        element: <MarketPage />,
       },
       {
         path: "/today",
-        element: <TodayPage />,
+        element: <Navigate to="/" replace />,
+      },
+      {
+        path: "/reliability",
+        element: <ReliabilityPage />,
       },
       {
         path: "/learn",
@@ -26,7 +30,7 @@ export const router = createBrowserRouter([
       },
       {
         path: "/project",
-        element: <ProjectPage />,
+        element: <Navigate to="/" replace />,
       },
     ],
   },

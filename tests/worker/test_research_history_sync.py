@@ -19,7 +19,7 @@ def test_relocated_module_contract() -> None:
 
 
 def test_sync_history_target_uses_relocated_module() -> None:
-  makefile = Path("Makefile").read_text(encoding="utf-8")
+  makefile = Path("make/operations.mk").read_text(encoding="utf-8")
   target = makefile.split("sync-history:\n", 1)[1].split(
     "\n\n", 1
   )[0]

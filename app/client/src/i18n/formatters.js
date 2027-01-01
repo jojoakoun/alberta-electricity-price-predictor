@@ -7,6 +7,23 @@ const locales = {
 
 const ALBERTA_TIME_ZONE = "America/Edmonton";
 
+// Older ICU releases still move Alberta's clocks back in November 2026.
+// Preserve historical DST and apply permanent Alberta Time when needed.
+const ABT_START = Date.UTC(2026, 10, 1, 8);
+
+const supportsABT = new Intl.DateTimeFormat("en-GB", {
+  timeZone: ALBERTA_TIME_ZONE,
+  hour: "2-digit",
+  hourCycle: "h23",
+}).format(new Date("2026-12-31T12:00:00Z")) === "06";
+
+export function getAlbertaTimeZone(value) {
+  return !supportsABT && new Date(value).getTime() >= ABT_START
+    ? "Etc/GMT+6"
+    : ALBERTA_TIME_ZONE;
+}
+
+
 export function formatNumber(
   value,
   minimumFractionDigits = 2,
@@ -39,7 +56,7 @@ export function formatAlbertaTime(
       hour: "numeric",
       minute: "2-digit",
       hour12: language === "en",
-      timeZone: ALBERTA_TIME_ZONE,
+      timeZone: getAlbertaTimeZone(isoDate),
     },
   ).format(date);
 }
@@ -83,7 +100,7 @@ function getAlbertaDateParts(isoDate) {
         "en-CA",
         {
           [partName]: "numeric",
-          timeZone: ALBERTA_TIME_ZONE,
+          timeZone: getAlbertaTimeZone(isoDate),
         },
       ).format(date),
     );
@@ -143,7 +160,7 @@ export function formatAlbertaDay(isoDate, referenceIsoDate) {
     locales[language],
     {
       weekday: "short",
-      timeZone: ALBERTA_TIME_ZONE,
+      timeZone: getAlbertaTimeZone(isoDate),
     },
   ).format(new Date(isoDate));
 }
