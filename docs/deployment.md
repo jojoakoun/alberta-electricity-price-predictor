@@ -40,3 +40,24 @@ its replacement is validated.
 
 Provider-specific instructions will be added after the Cloudflare
 deployment architecture has been implemented and verified.
+
+## Production dependency scope
+
+The Python worker installs `requirements-runtime.txt`.
+Local development and research use `requirements.txt`, which
+includes the same runtime dependencies plus visualization and
+testing tools.
+
+Matplotlib, Pillow and Pytest are not required by the production
+prediction worker. The worker image includes the PostgreSQL
+client library required by Psycopg.
+
+The model release must be provisioned separately through the
+verified release workflow. Model artifacts and environment
+secrets are not committed to Git.
+
+The Node dependency audit reports residual moderate findings
+through the database migration tooling. No major dependency
+downgrade is applied automatically. Production deployment
+requires review of these findings and the migration execution
+boundary.

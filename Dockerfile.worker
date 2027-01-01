@@ -10,10 +10,15 @@ ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
 ENV PIP_NO_CACHE_DIR=1
 
-# Install the currently locked project dependencies.
-COPY requirements.txt pyproject.toml README.md ./
+# Install the PostgreSQL client library required by Psycopg.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libpq5 \
+    && rm -rf /var/lib/apt/lists/*
+
+# Install runtime dependencies only.
+COPY requirements-runtime.txt pyproject.toml README.md ./
 RUN python -m pip install --upgrade pip \
-    && python -m pip install --requirement requirements.txt
+    && python -m pip install --requirement requirements-runtime.txt
 
 # Install the WattWise package and its worker command.
 COPY src/ ./src/
