@@ -1,7 +1,7 @@
 import { copy } from "../../copy";
 import { formatNumber } from "../../i18n/formatters";
 import { Card } from "../Card";
-import { formatMetric } from "./ModelEvidence";
+import { formatMetric } from "./format-metric";
 
 export function DriftEvidence({ drift, horizonHours }) {
   const t = copy.reliability;

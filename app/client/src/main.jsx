@@ -1,3 +1,10 @@
+import "@fontsource/dm-sans/400.css";
+import "@fontsource/dm-sans/500.css";
+import "@fontsource/dm-sans/700.css";
+import "@fontsource/space-grotesk/500.css";
+import "@fontsource/space-grotesk/700.css";
+import "@fontsource/jetbrains-mono/400.css";
+import { applyTheme, readTheme } from "./layout/theme-preference";
 import "./index.css";
 
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -6,6 +13,8 @@ import { createRoot } from "react-dom/client";
 
 import App from "./App";
 import { queryClient } from "./api/queryClient";
+
+applyTheme(readTheme());
 
 const rootElement = document.getElementById("root");
 

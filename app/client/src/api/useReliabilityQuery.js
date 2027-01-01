@@ -11,6 +11,6 @@ export function useReliabilityQuery() {
     queryKey: ["forecast-reliability"],
     queryFn: ({ signal }) => fetchReliability(signal),
     staleTime: 5 * 60 * 1000,
-    refetchInterval: false,
+    refetchInterval: 5 * 60 * 1000,
   });
 }

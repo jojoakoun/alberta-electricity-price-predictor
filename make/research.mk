@@ -27,6 +27,7 @@ research-help:
 	@echo "WattWise research commands"
 	@echo "  make research-verify"
 	@echo "  make research-report"
+	@echo "  make research-export"
 	@echo "  make research-refresh REFRESH_OUTPUT=... REFRESH_START=... REFRESH_END=..."
 	@echo "  make research-prepare RESEARCH_PREPARE_OUTPUT=..."
 	@echo "  make research-tune-regression RESEARCH_ROOT=..."
@@ -99,3 +100,12 @@ research-report:
 	$(RESEARCH_PYTHON) -m \
 		electricity_predictor.modeling.lifecycle.research_report \
 		--output "$(RESEARCH_ROOT)/protected_test_evaluation"
+
+# Export verified historical metrics without rerunning the protected test.
+.PHONY: research-export
+
+research-export:
+	$(RESEARCH_PYTHON) scripts/export_historical_evaluation.py \
+		--output "$(RESEARCH_ROOT)/protected_test_evaluation" \
+		--frozen "$(RESEARCH_ROOT)/frozen_candidate" \
+		--destination app/client/src/data/historical-evaluation.json

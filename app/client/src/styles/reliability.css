@@ -25,3 +25,312 @@
 .reliability-change small { grid-column: 1 / -1; color: var(--color-text-muted); }
 .reliability-link { width: fit-content; color: var(--color-brand); font-weight: 650; text-decoration: underline; text-underline-offset: 3px; }
 .reliability-disclaimer { color: var(--color-text-muted); font-size: var(--font-size-caption); }
+
+.reliability-plain-value {
+  display: block;
+  margin-block: .4rem;
+  font-size: clamp(1.6rem, 5vw, 2.5rem);
+  color: var(--color-brand);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .reliability-details[open] > :not(summary) {
+    animation: reliability-reveal 180ms ease-out both;
+  }
+
+  @keyframes reliability-reveal {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+}
+
+/* Consumer-facing prediction comparisons. */
+.outcome-summary {
+  display: grid;
+  gap: .6rem;
+  min-width: 0;
+}
+
+.outcome-summary small {
+  color: var(--color-text-muted);
+}
+
+.outcome-grid {
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(min(100%, 9rem), 1fr)
+  );
+  gap: .6rem;
+}
+
+.outcome-grid > div {
+  display: grid;
+  gap: .35rem;
+  padding: .8rem;
+  background: var(--color-bg);
+  border-radius: .6rem;
+}
+
+.outcome-grid strong {
+  font: 400 clamp(1rem, 2.5vw, 1.35rem) var(--font-mono);
+  overflow-wrap: anywhere;
+}
+
+.track-progress-row {
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr) auto;
+  gap: .7rem;
+  align-items: center;
+}
+
+.track-progress-row progress {
+  width: 100%;
+  height: .65rem;
+  accent-color: var(--color-brand);
+}
+
+.track-progress-row small {
+  color: var(--color-text-muted);
+  font-size: .78rem;
+}
+
+/* Consumer-facing forecast results and learning content. */
+.consumer-forecast,
+.consumer-lessons {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.consumer-muted {
+  color: var(--color-text-muted);
+  line-height: 1.6;
+}
+
+.consumer-prices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .75rem;
+}
+
+.consumer-prices > div {
+  display: grid;
+  gap: .35rem;
+  min-width: 0;
+  padding: clamp(.75rem, 2vw, 1.15rem);
+  border: 1px solid var(--color-border);
+  border-radius: .65rem;
+  background: var(--color-bg);
+}
+
+.consumer-prices strong,
+.consumer-accuracy {
+  font: 400 clamp(1.4rem, 4vw, 2.5rem) var(--font-mono);
+  overflow-wrap: anywhere;
+  color: var(--color-text);
+}
+
+.consumer-prices small {
+  font-size: .82rem;
+  color: var(--color-text-muted);
+}
+
+.consumer-control {
+  min-height: 44px;
+  padding: .7rem;
+  border: 1px solid var(--color-border);
+  border-radius: .55rem;
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.consumer-field {
+  display: grid;
+  gap: .5rem;
+  max-width: 30rem;
+}
+
+.consumer-difference {
+  font-weight: 600;
+}
+
+.consumer-lesson summary {
+  cursor: pointer;
+  min-height: 44px;
+  align-content: center;
+  font-weight: 600;
+}
+
+.consumer-lesson p {
+  margin-block: .85rem;
+  color: var(--color-text-muted);
+  line-height: 1.7;
+}
+
+.consumer-lesson a {
+  display: inline-block;
+}
+
+@media (max-width: 360px) {
+  .consumer-prices {
+    gap: .45rem;
+  }
+
+  .consumer-prices > div {
+    padding: .6rem;
+  }
+}
+
+
+/* Technical report final presentation */
+
+.technical-stack {
+  display: grid;
+  gap: 1.25rem;
+  min-width: 0;
+}
+
+.technical-grid {
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fit, minmax(min(100%, 15rem), 1fr)
+  );
+  gap: 1rem;
+}
+
+.technical-grid article,
+.technical-explanation {
+  padding: 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-bg);
+  overflow-wrap: anywhere;
+}
+
+.technical-grid h3,
+.technical-explanation h3 {
+  margin-bottom: .5rem;
+}
+
+.technical-bar-row {
+  display: grid;
+  grid-template-columns: minmax(8rem, 1fr) 1fr auto;
+  align-items: center;
+  gap: .75rem;
+  font-size: .9rem;
+}
+
+.technical-bar-row meter {
+  display: block;
+  width: 100%;
+  height: 1.25rem;
+  accent-color: var(--color-brand);
+}
+
+.learning-trend {
+  display: flex;
+  align-items: end;
+  justify-content: space-around;
+  gap: .75rem;
+  height: 145px;
+  margin-block: 1rem;
+  padding: .75rem 1rem 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.learning-trend > div {
+  width: 15%;
+  height: var(--bar-height);
+  border-radius: .4rem .4rem 0 0;
+  background: var(--color-brand);
+  transition: height 250ms ease;
+}
+
+.learning-trend.rising > div {
+  background: #b77c26;
+}
+
+.learning-trend.stable > div {
+  background: #358caa;
+}
+
+@media (max-width: 560px) {
+  .technical-bar-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .technical-bar-row meter {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+
+  .technical-bar-row strong {
+    grid-row: 1;
+    grid-column: 2;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .learning-trend > div {
+    transition: none;
+  }
+}
+
+
+/* Confusion matrices */
+.confusion-matrix {
+  display: grid;
+  gap: .8rem;
+  min-width: 0;
+}
+
+.confusion-matrix table {
+  width: 100%;
+  border-spacing: .35rem;
+  border-collapse: separate;
+  table-layout: fixed;
+}
+
+.confusion-matrix caption {
+  text-align: left;
+  font-weight: 700;
+  margin-bottom: .65rem;
+}
+
+.confusion-matrix th {
+  padding: .35rem;
+  font-size: .8rem;
+  overflow-wrap: anywhere;
+}
+
+.confusion-matrix td {
+  padding: .65rem .3rem;
+  border-radius: var(--radius);
+  text-align: center;
+}
+
+.confusion-matrix small,
+.confusion-matrix strong {
+  display: block;
+}
+
+.confusion-matrix strong {
+  font-family: var(--font-mono);
+  font-size: clamp(1rem, 2.5vw, 1.6rem);
+}
+
+.matrix-correct {
+  background: var(--color-brand-surface);
+  color: var(--color-brand);
+}
+
+.matrix-error {
+  background: var(--color-bg);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+}
+
+.confusion-matrix p {
+  font-size: .8rem;
+}

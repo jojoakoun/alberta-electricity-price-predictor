@@ -35,6 +35,7 @@ describe("getActionableForecasts", () => {
         getActionableForecasts(
           forecasts,
           "2026-07-24T05:00:00.000Z",
+          "2026-07-24T05:00:00.000Z",
         ),
       ).toEqual([
         forecasts[1],
@@ -62,6 +63,7 @@ describe("getActionableForecasts", () => {
       getActionableForecasts(
         forecasts,
         "2026-07-24T05:00:00.000Z",
+        "2026-07-24T05:00:00.000Z",
       );
 
       expect(
@@ -69,4 +71,19 @@ describe("getActionableForecasts", () => {
       ).toHaveLength(2);
     },
   );
+});
+
+
+test("expires cached predictions using real viewing time", () => {
+  const forecasts = [
+    { horizonHours: 1, targetTimeUtc: "2026-12-31T12:00:00Z" },
+    { horizonHours: 3, targetTimeUtc: "2026-12-31T14:00:00Z" },
+    { horizonHours: 6, targetTimeUtc: "2026-12-31T17:00:00Z" },
+  ];
+
+  expect(getActionableForecasts(
+    forecasts,
+    "2026-12-31T11:00:00Z",
+    "2026-12-31T14:00:00Z",
+  )).toEqual([forecasts[2]]);
 });

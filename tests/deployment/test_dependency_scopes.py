@@ -61,7 +61,7 @@ def test_requirements_does_not_include_other_files() -> None:
 def test_local_install_uses_the_single_requirements_file() -> None:
   makefile = (
     ROOT
-    / "Makefile"
+    / "make" / "operations.mk"
   ).read_text(
     encoding="utf-8"
   )

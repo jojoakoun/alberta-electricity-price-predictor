@@ -1,10 +1,7 @@
 import { copy } from "../../copy";
 import { formatNumber } from "../../i18n/formatters";
+import { formatMetric } from "./format-metric";
 import { Card } from "../Card";
-
-export function formatMetric(value, scale = 1, digits = 2) {
-  return Number.isFinite(value) ? formatNumber(value * scale, digits) : "—";
-}
 
 function Metric({ label, value }) {
   return <div><dt>{label}</dt><dd>{value}</dd></div>;

@@ -1,0 +1,42 @@
+# Deployment Requirements
+
+The target platform is Cloudflare.
+
+Deployment has not yet been completed or validated.
+
+## Runtime Components
+
+- Public web frontend and Express API.
+- PostgreSQL database.
+- Python prediction worker.
+- Scheduled prediction execution.
+- Verified active model artifacts.
+- Secure environment configuration.
+
+A static frontend alone cannot generate fresh predictions.
+
+## Configuration
+
+Required private configuration includes database credentials,
+the AESO subscription key, private analytics configuration,
+and model release settings when applicable.
+
+See .env.example.
+
+## Release Acceptance
+
+1. Apply database migrations.
+2. Install verified model artifacts.
+3. Execute the prediction pipeline.
+4. Confirm all five forecast horizons.
+5. Verify API health and public routes.
+6. Confirm scheduled prediction updates.
+7. Verify responsive desktop and mobile layouts.
+8. Review dependency security findings.
+9. Publish the validated URL in the portfolio.
+
+The previous WattWise hosting service must remain available until
+its replacement is validated.
+
+Provider-specific instructions will be added after the Cloudflare
+deployment architecture has been implemented and verified.

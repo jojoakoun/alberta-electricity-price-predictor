@@ -1,0 +1,623 @@
+.market-dashboard {
+  --market-gap: 1.25rem;
+  display: grid;
+  gap: var(--market-gap);
+}
+
+.market-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+}
+
+.market-heading h1 {
+  font: 700 clamp(2rem, 4.5vw, 3.8rem)/1.08 var(--font-display);
+  letter-spacing: -.055em;
+}
+
+.market-heading p,
+.market-panel > p {
+  margin-top: .55rem;
+  color: var(--color-text-muted);
+}
+
+.market-reload {
+  display: inline-flex;
+  align-items: center;
+  gap: .6rem;
+  min-height: 44px;
+  padding: .7rem 1rem;
+  border-radius: .55rem;
+  background: var(--color-raised);
+  color: var(--color-text);
+}
+
+.market-reload:disabled { opacity: .55; }
+
+.market-overview {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  background: #101a2a;
+  color: #eef2f7;
+  border: 1px solid #34465c;
+  border-radius: 1rem;
+  overflow: hidden;
+}
+
+.market-main-price {
+  padding: clamp(1.4rem, 4vw, 2.75rem);
+  background: radial-gradient(ellipse at 0% 0%, #283c34, transparent 70%);
+  display: grid;
+  gap: .6rem;
+  align-content: center;
+  min-width: 0;
+}
+
+.market-current-label {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  color: #c9f45c;
+}
+
+.market-main-price > strong {
+  font: 400 clamp(2.5rem, 6vw, 4.75rem)/1.15 var(--font-mono);
+  color: #c9f45c;
+  overflow-wrap: anywhere;
+}
+
+.market-main-price strong small {
+  font-size: clamp(.8rem, 2vw, 1.1rem);
+  white-space: nowrap;
+}
+
+.market-main-price > small,
+.market-summary small {
+  color: #bdcadb;
+  font-size: .85rem;
+}
+
+.market-summary {
+  display: grid;
+  padding: 1rem;
+  gap: 1px;
+  background: #1a2739;
+}
+
+.market-summary > div {
+  display: grid;
+  align-content: center;
+  gap: .35rem;
+  padding: 1.15rem;
+  background: #132033;
+  border-radius: .6rem;
+}
+
+.market-summary strong {
+  font: 400 1.9rem/1.2 var(--font-mono);
+  color: #c9f45c;
+}
+
+.market-summary strong small { font-size: .8rem; }
+.market-warning { color: #ffd17b; font-size: .85rem; }
+
+.market-panel {
+  min-width: 0;
+  padding: clamp(1rem, 3vw, 1.75rem);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 1rem;
+}
+
+.market-panel h2 { font-family: var(--font-display); font-weight: 700; }
+
+.market-legend {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-block: 1.5rem 1rem;
+  font-size: .85rem;
+  color: var(--color-text-muted);
+}
+
+.market-legend span { display: flex; align-items: center; gap: .4rem; }
+
+.market-legend i,
+.market-point {
+  display: block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.actual-dot, .point-actual { background: #6c9fb9; }
+.forecast-dot, .point-model_forecast { background: var(--color-brand); }
+.reference-dot, .point-persistence_reference { background: var(--color-okay); }
+.point-unknown { background: var(--color-text-muted); }
+
+.market-chart-scroll {
+  overflow-x: auto;
+  padding: .5rem 0 1rem;
+}
+
+.market-chart {
+  min-width: 540px;
+  display: grid;
+  grid-template-columns: 3.5rem minmax(0, 1fr);
+  padding-right: 1rem;
+  padding-top: .65rem;
+}
+
+.market-axis-labels {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  font: 400 .7rem var(--font-mono);
+  color: var(--color-text-muted);
+}
+
+.market-plot {
+  position: relative;
+  height: 250px;
+  margin-inline: .5rem;
+  background:
+    linear-gradient(to right, transparent 50%, var(--color-brand-surface) 50%),
+    repeating-linear-gradient(
+      to top,
+      var(--color-border) 0 1px,
+      transparent 1px 25%
+    );
+  border-top: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.market-now-line {
+  position: absolute;
+  left: 50%;
+  inset-block: 0;
+  border-left: 1px dashed var(--color-text-muted);
+}
+
+.market-point {
+  position: absolute;
+  transform: translate(-50%, 50%);
+}
+
+.point-model_forecast,
+.point-persistence_reference {
+  width: 11px;
+  height: 11px;
+  border: 2px solid var(--color-surface);
+}
+
+.market-point:hover { outline: 2px solid var(--color-text); z-index: 2; }
+
+.market-axis-times {
+  grid-column: 2;
+  display: flex;
+  justify-content: space-between;
+  margin-top: .7rem;
+  font: 400 .7rem var(--font-mono);
+  color: var(--color-text-muted);
+}
+
+.market-horizons {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: .75rem;
+  margin-top: 1.25rem;
+}
+
+.market-horizon {
+  display: grid;
+  align-content: start;
+  gap: .6rem;
+  min-width: 0;
+  border: 1px solid var(--color-border);
+  border-radius: .75rem;
+  background: var(--color-bg);
+  padding: 1rem;
+  transition: border-color .2s, transform .2s;
+}
+
+.market-horizon:hover {
+  border-color: var(--color-brand);
+  transform: translateY(-2px);
+}
+
+.market-horizon strong {
+  font: 400 clamp(1rem, 2vw, 1.4rem)/1.4 var(--font-mono);
+  color: var(--color-brand);
+  overflow-wrap: anywhere;
+}
+
+.market-horizon strong small { font-size: .72rem; }
+.market-horizon-label { font-weight: 700; }
+.market-horizon > span:not(:first-child),
+.market-horizon > small { color: var(--color-text-muted); font-size: .8rem; }
+
+.market-data-details {
+  border-top: 1px solid var(--color-border);
+  padding-top: 1rem;
+}
+
+.market-data-details summary {
+  cursor: pointer;
+  color: var(--color-brand);
+  font-weight: 700;
+}
+
+.market-table-scroll {
+  overflow: auto;
+  margin-block: .75rem;
+}
+
+.market-table-scroll table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: .85rem;
+  white-space: nowrap;
+}
+
+.market-table-scroll th,
+.market-table-scroll td {
+  text-align: left;
+  padding: .85rem;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.market-table-scroll th { color: var(--color-text-muted); }
+.market-table-scroll td:not(:first-child) { font-family: var(--font-mono); }
+
+.market-bottom {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  font-size: .85rem;
+  color: var(--color-text-muted);
+}
+
+.market-bottom p { flex-basis: 100%; }
+.market-bottom a { display: flex; gap: .35rem; color: var(--color-brand); }
+
+@media (max-width: 900px) {
+  .market-horizons { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (max-width: 650px) {
+  .market-overview { grid-template-columns: 1fr; }
+  .market-horizons { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .market-heading { align-items: start; }
+  .market-axis-times { font-size: .65rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .market-horizon { transition: none; transform: none; }
+}
+
+
+/* Readable market trend charts */
+.trend-panel {
+  margin-block: 1.5rem;
+  padding: 1.15rem;
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: .8rem;
+}
+.trend-panel h3 {
+  font-family: var(--font-display);
+  font-weight: 700;
+}
+.trend-scroll {
+  overflow-x: auto;
+}
+.trend-scroll svg {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-height: 320px;
+}
+.trend-grid-line {
+  stroke: var(--color-border);
+  stroke-width: .8;
+}
+.trend-observed-line {
+  stroke: #3995b6;
+  stroke-width: 2.8;
+  stroke-linecap: round;
+}
+.trend-future-line {
+  stroke: var(--color-brand);
+  stroke-width: 2.6;
+  stroke-dasharray: 7 5;
+  stroke-linecap: round;
+}
+.trend-axis, .trend-value {
+  fill: var(--color-text-muted);
+  font: 400 10px var(--font-mono);
+}
+.trend-value {
+  fill: var(--color-text);
+  font-size: 12px;
+}
+.trend-observed-point {
+  fill: #3995b6;
+}
+.trend-model-point {
+  fill: var(--color-brand);
+}
+.trend-reference-point {
+  fill: var(--color-okay);
+}
+.trend-aeso-point, .aeso-dot {
+  fill: var(--color-text);
+  background: var(--color-text);
+}
+.trend-caption {
+  display: block;
+  font-size: .82rem;
+  color: var(--color-text-muted);
+}
+.trend-panel circle {
+  stroke: var(--color-bg);
+  stroke-width: 1.2;
+}
+.trend-tabs,
+.trend-controls {
+  display: flex;
+  gap: .5rem;
+  align-items: center;
+}
+
+.trend-tabs {
+  margin-top: 1rem;
+  flex-wrap: wrap;
+}
+
+.trend-tabs button,
+.trend-controls button {
+  min-height: 44px;
+  padding: .55rem .85rem;
+  border: 1px solid var(--color-border);
+  border-radius: .55rem;
+  background: var(--color-surface);
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.trend-tabs button[aria-pressed="true"] {
+  color: var(--color-brand);
+  background: var(--color-brand-surface);
+  border-color: var(--color-brand);
+  font-weight: 700;
+}
+
+.trend-controls {
+  justify-content: space-between;
+  margin-block: .5rem;
+}
+
+.trend-controls button {
+  min-width: 44px;
+}
+
+.trend-controls button:disabled {
+  opacity: .4;
+  cursor: default;
+}
+
+.trend-controls small {
+  text-align: center;
+  color: var(--color-text-muted);
+}
+
+.trend-inspector {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem 1rem;
+  margin: .8rem 0 .3rem;
+  padding: .85rem;
+  border-radius: .65rem;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+}
+
+.trend-inspector > div {
+  display: grid;
+  gap: .25rem;
+}
+
+.trend-inspector strong {
+  font: 400 clamp(1.4rem, 3vw, 2rem) var(--font-mono);
+  color: var(--color-text);
+}
+
+.trend-inspector small {
+  color: var(--color-text-muted);
+  font-size: .8rem;
+}
+
+.trend-cursor {
+  stroke: var(--color-text-muted);
+  stroke-dasharray: 3 4;
+  opacity: .65;
+}
+
+.trend-select-point {
+  cursor: pointer;
+}
+
+.trend-select-point[aria-pressed="true"] circle:not(.trend-hit),
+.trend-select-point:focus-visible circle:not(.trend-hit) {
+  stroke: var(--color-text);
+  stroke-width: 2;
+}
+
+.trend-select-point .trend-hit {
+  fill: transparent;
+  stroke: none;
+}
+
+.trend-unknown-point {
+  fill: var(--color-text-muted);
+}
+
+.trend-axis {
+  font-size: 11px;
+}
+
+@media (max-width: 520px) {
+  .trend-panel {
+    padding: .65rem;
+  }
+
+  .trend-tabs button {
+    flex: 1;
+  }
+
+  .trend-inspector {
+    align-items: start;
+  }
+}
+
+
+/* Clear forecast points without permanent overlapping labels. */
+
+.trend-panel .trend-model-point,
+.trend-panel .trend-reference-point,
+.trend-panel .trend-aeso-point {
+  stroke: var(--color-surface);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.trend-panel .trend-select-point[aria-pressed="true"]
+.trend-selection-ring {
+  fill: none;
+  stroke: var(--color-brand);
+  stroke-width: 1.8;
+  opacity: .85;
+  pointer-events: none;
+  vector-effect: non-scaling-stroke;
+}
+
+.trend-select-point:focus-visible {
+  outline: none;
+}
+
+.trend-panel .trend-select-point:focus-visible
+circle:not(.trend-hit) {
+  stroke: var(--color-text);
+  stroke-width: 2;
+}
+
+.trend-panel .trend-cursor {
+  stroke-width: 1.4;
+  opacity: .85;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .trend-select-point circle {
+    transition: r 150ms ease, opacity 150ms ease;
+  }
+}
+
+/* Enhanced interactive chart markers */
+
+.trend-panel .trend-observed-point {
+  r: 3.8px;
+  stroke: var(--color-bg);
+  stroke-width: 1.5;
+}
+
+.trend-panel .trend-model-point,
+.trend-panel .trend-reference-point,
+.trend-panel .trend-aeso-point {
+  r: 6px;
+  stroke: var(--color-bg);
+  stroke-width: 2;
+  cursor: pointer;
+}
+
+.trend-panel .trend-model-point:hover,
+.trend-panel .trend-reference-point:hover,
+.trend-panel .trend-aeso-point:hover {
+  r: 8px;
+  stroke: var(--color-text);
+  stroke-width: 2.5;
+}
+
+.trend-panel circle:focus-visible,
+.trend-panel circle[aria-pressed="true"],
+.trend-panel [aria-pressed="true"] circle {
+  r: 8px;
+  stroke: var(--color-text);
+  stroke-width: 2.5;
+}
+
+.trend-future-line {
+  stroke-width: 2.2;
+  stroke-dasharray: 6 5;
+}
+
+.trend-observed-line {
+  stroke-width: 2.5;
+}
+
+.trend-panel circle {
+  transition: r 150ms ease, stroke-width 150ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trend-panel circle {
+    transition: none;
+  }
+}
+
+/* Balanced responsive market charts */
+
+.trend-panel {
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+}
+
+.trend-panel .trend-scroll {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 1000px;
+  margin: 1rem auto;
+  overflow-x: auto;
+}
+
+.trend-panel .trend-scroll svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: 100%;
+  max-height: 345px;
+  min-width: 0;
+  margin-inline: auto;
+}
+
+@media (max-width: 560px) {
+  .trend-panel {
+    padding: .75rem;
+  }
+
+  .trend-panel .trend-scroll {
+    margin: .75rem auto;
+  }
+
+  .trend-panel .trend-scroll svg {
+    width: 100%;
+    min-width: 0;
+    max-height: none;
+  }
+}

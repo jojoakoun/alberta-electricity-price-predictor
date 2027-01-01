@@ -20,3 +20,15 @@ describe("Alberta time formatting", () => {
     );
   });
 });
+
+
+test("preserves permanent Alberta Time", () => {
+  expect(formatAlbertaTime("2025-12-31T12:00:00Z"))
+    .toBe("5:00 a.m.");
+
+  expect(formatAlbertaTime("2026-11-01T08:00:00Z"))
+    .toBe("2:00 a.m.");
+
+  expect(formatAlbertaTime("2026-12-31T12:00:00Z"))
+    .toBe("6:00 a.m.");
+});

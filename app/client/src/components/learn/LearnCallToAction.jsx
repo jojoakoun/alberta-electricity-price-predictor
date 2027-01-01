@@ -26,7 +26,7 @@ export function LearnCallToAction() {
 
       <a
         className="learn-cta-link"
-        href="/today"
+        href="/"
       >
         {copy.learnPage.cta.label}
 

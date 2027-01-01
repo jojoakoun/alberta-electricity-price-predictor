@@ -15,6 +15,7 @@ from electricity_predictor.config import (
 from electricity_predictor.modeling.lifecycle.candidate_run import (
   prepare_candidate_run,
   read_json_file,
+  resolve_current_champion,
 )
 from electricity_predictor.modeling.lifecycle.champion_challenger_comparison import (
   compare_challenger_with_active_models,
@@ -558,6 +559,9 @@ def run_scheduled_model_retraining(
   state_path: Path = (
     LIFECYCLE_STATE_PATH
   ),
+  *,
+  reuse_validated: bool = False,
+  workers: int = 2,
 ) -> dict:
   """Create and evaluate one challenger without promotion."""
   configuration = (
@@ -622,6 +626,17 @@ def run_scheduled_model_retraining(
       ),
     }
 
+  if reuse_validated:
+    from electricity_predictor.modeling.lifecycle.retraining_selection import (
+      load_champion_configurations,
+    )
+
+    # Fail before refreshing local data if the fast path has no compatible model.
+    if not 1 <= workers <= min(5, os.cpu_count() or 1):
+      raise ValueError("Workers must be between 1 and min(5, available CPUs).")
+    active_champion = resolve_current_champion()
+    load_champion_configurations(active_champion)
+
   started_at_utc = (
     effective_now.isoformat()
   )
@@ -648,18 +663,29 @@ def run_scheduled_model_retraining(
     ),
   )
 
-  train_live_lifecycle_candidate(
-    candidate_manifest_path=(
-      candidate_manifest_path
+  if reuse_validated:
+    # Never overwrite or re-evaluate an already evaluated split.
+    if candidate_manifest.get("status") == "evaluated":
+      print("Existing evaluated candidate reused; no additional fitting or evaluation.", flush=True)
+    else:
+      if candidate_manifest.get("current_champion") != active_champion:
+        raise ValueError("Candidate references a different champion; do not overwrite it.")
+      if candidate_manifest.get("status") == "prepared":
+        if candidate_manifest.get("current_champion", {}).get("status") != "active_models_available":
+          raise ValueError("Fast retraining needs an active champion; use the initial rebuild.")
+        train_live_lifecycle_candidate(
+          candidate_manifest_path=candidate_manifest_path,
+          reuse_validated=True,
+          workers=workers,
+        )
+      elif candidate_manifest.get("status") != "trained":
+        raise ValueError("Unsupported candidate status for fast retraining.")
+      review_trained_candidate(candidate_manifest_path=candidate_manifest_path)
+  else:
+    train_live_lifecycle_candidate(
+      candidate_manifest_path=candidate_manifest_path,
     )
-  )
-
-
-  review_trained_candidate(
-    candidate_manifest_path=(
-      candidate_manifest_path
-    )
-  )
+    review_trained_candidate(candidate_manifest_path=candidate_manifest_path)
 
   evaluated_manifest = read_json_file(
     candidate_manifest_path
@@ -1002,6 +1028,15 @@ def main() -> None:
     ),
   )
 
+  parser.add_argument(
+    "--reuse-validated", action="store_true",
+    help="Revalidate active hyperparameters on the new frozen development split.",
+  )
+  parser.add_argument(
+    "--workers", type=int, default=2,
+    help="Number of independent validation fits (1–5).",
+  )
+
   arguments = parser.parse_args()
 
   if arguments.status:
@@ -1012,7 +1047,9 @@ def main() -> None:
     return
 
   result = run_scheduled_model_retraining(
-    force=arguments.force
+    force=arguments.force,
+    reuse_validated=arguments.reuse_validated,
+    workers=arguments.workers,
   )
 
   print_lifecycle_result(

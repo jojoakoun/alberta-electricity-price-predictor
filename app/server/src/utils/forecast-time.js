@@ -1,5 +1,5 @@
 const {
-  ALBERTA_TIME_ZONE,
+  getAlbertaTimeZone,
   formatAlbertaTime,
 } = require("./time");
 
@@ -18,7 +18,7 @@ function getAlbertaHour(value) {
   const hourPart = new Intl.DateTimeFormat(
     "en-CA",
     {
-      timeZone: ALBERTA_TIME_ZONE,
+      timeZone: getAlbertaTimeZone(date),
       hour: "numeric",
       hourCycle: "h23",
     },

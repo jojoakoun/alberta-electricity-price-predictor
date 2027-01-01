@@ -1,97 +1,137 @@
+import { useSearchParams } from "react-router";
+import { TechnicalReport } from "../components/reliability/TechnicalReport";
 import "../styles/reliability.css";
+import { ForecastSummary } from "../components/reliability/ForecastSummary";
 import { useState } from "react";
 import { Link } from "react-router";
+import { PageHeading } from "../components/PageHeading";
+
 import { Card } from "../components/Card";
-import { Button } from "../components/Button";
-import { ModelEvidence } from "../components/reliability/ModelEvidence";
-import { DriftEvidence } from "../components/reliability/DriftEvidence";
+
 import { useReliabilityQuery } from "../api/useReliabilityQuery";
-import { RELIABILITY_WINDOWS } from "../api/reliability-contract";
+
 import { copy } from "../copy";
 import { getLanguage } from "../i18n/language";
 import { formatNumber } from "../i18n/formatters";
 
-function Selector({ label, values, selected, setSelected, unit }) {
+function PublicForecastResults() {
+  const fr = getLanguage() === "fr";
+  const [horizon, setHorizon] = useState(1);
+
+  const query = useReliabilityQuery();
+
+  const row = query.isError ? null : query.data?.windows
+    .find(window => window.days === 30)
+    ?.horizons.find(item => item.horizonHours === horizon);
+
+  const model = row?.regression.length === 1
+    ? row.regression[0]
+    : null;
+
+  // Never combine model versions or label a small sample reliable.
+  const enoughEvidence =
+    model?.kind === "model" &&
+    model.sufficient &&
+    Number.isFinite(model.mae);
+
   return (
-    <div className="reliability-selector" role="group" aria-label={label}>
-      {values.map((value) => (
-        <button key={value} type="button" aria-pressed={selected === value}
-          onClick={() => setSelected(value)}>
-          {value} {unit}
-        </button>
-      ))}
+    <div className="product-page reliability-page mx-auto max-w-5xl">
+      <PageHeading
+        title={fr ? "Résultats des prévisions" : "Forecast results"}
+        description={fr
+          ? "Découvrez ce que WattWise avait prévu et ce qui est arrivé."
+          : "See what WattWise predicted and what actually happened."}
+      >
+        <Link to="/" className="reliability-link">
+          {fr ? "Retour aux prix" : "Back to prices"} →
+        </Link>
+      </PageHeading>
+
+      <label className="consumer-field">
+        <span>{fr
+          ? "Combien de temps à l’avance ?"
+          : "How far ahead was the prediction made?"}</span>
+
+        <select
+          className="consumer-control"
+          value={horizon}
+          onChange={event => setHorizon(Number(event.target.value))}
+        >
+          {[1, 3, 6, 12, 24].map(hours => (
+            <option key={hours} value={hours}>
+              {fr
+                ? `${hours} h à l’avance`
+                : `${hours} ${hours === 1 ? "hour" : "hours"} ahead`}
+            </option>
+          ))}
+        </select>
+      </label>
+
+      <ForecastSummary horizon={horizon} />
+
+      <Card className="consumer-forecast">
+        <h2>{fr
+          ? "Peut-on se fier aux prévisions ?"
+          : "How reliable are the forecasts?"}</h2>
+
+        {query.isPending ? (
+          <p role="status">{copy.states.loading}</p>
+        ) : !row ? (
+          <p role="status">{fr
+            ? "Le suivi est temporairement indisponible."
+            : "Performance results are temporarily unavailable."}</p>
+        ) : (
+          <>
+            {enoughEvidence ? (
+              <>
+                <small>{fr
+                  ? "Écart absolu moyen du modèle"
+                  : "Average absolute model error"}</small>
+
+                <strong className="consumer-accuracy">
+                  {formatNumber(model.mae * .1, 2)} ¢/kWh
+                </strong>
+
+                <small>{model.count} {fr
+                  ? "prévisions du même modèle vérifiées"
+                  : "checked forecasts from the same model"}</small>
+              </>
+            ) : (
+              <>
+                <strong>{fr ? "Suivi en temps réel en cours" : "Live monitoring in progress"}</strong>
+
+                <p className="consumer-muted">{fr
+                  ? "Les résultats des tests historiques sont disponibles dans le rapport technique. Davantage de prévisions vérifiées sont nécessaires pour évaluer les performances actuelles du modèle à cet horizon."
+                  : "Historical test results are available in the technical report. More verified forecasts are needed to assess current model performance for this horizon."}</p>
+              </>
+            )}
+
+            <p>{fr
+              ? `${row.outcomes} prévisions vérifiées sur ${row.issued} (30 derniers jours).`
+              : `${row.outcomes} of ${row.issued} forecasts checked in the last 30 days.`}</p>
+
+            <small className="consumer-muted">{fr
+              ? "Ce nombre indique la progression du suivi, pas un taux de précision."
+              : "This count describes monitoring progress, not an accuracy score."}</small>
+          </>
+        )}
+
+        <small className="consumer-muted">{fr
+          ? "Les résultats passés ne garantissent pas les prévisions futures."
+          : "Past results do not guarantee future forecasts."}</small>
+      </Card>
+
+      <Link to="?view=technical" className="reliability-link">
+        {fr ? "Rapport technique" : "Technical report"} →
+      </Link>
     </div>
   );
-}
-
-function EvidenceCount({ label, value }) {
-  return <div><p>{label}</p><strong>{formatNumber(value, 0)}</strong></div>;
-}
-
-function formatReportDate(value) {
-  return new Intl.DateTimeFormat(getLanguage() === "fr" ? "fr-CA" : "en-CA", {
-    dateStyle: "medium", timeStyle: "short", timeZone: "America/Edmonton",
-  }).format(new Date(value));
 }
 
 export function ReliabilityPage() {
-  const t = copy.reliability;
-  const query = useReliabilityQuery();
-  const [days, setDays] = useState(30);
-  const [horizonHours, setHorizonHours] = useState(1);
-  const report = query.data;
-  const selectedWindow = report?.windows.find((item) => item.days === days);
-  const horizon = selectedWindow?.horizons.find((item) => item.horizonHours === horizonHours);
-  return (
-    <div className="product-page reliability-page mx-auto max-w-5xl">
-      <header className="product-hero product-hero-compact">
-        <h1 className="product-page-title">{t.title}</h1>
-        <p className="product-hero-description">{t.description}</p>
-        <Link to="/today" className="reliability-link">{copy.navigation.today} →</Link>
-      </header>
-      {query.isPending ? <Card aria-live="polite">{copy.states.loading}</Card> :
-        query.isError ? (
-          <Card className="reliability-section" role="status">
-            <h2>{t.unavailable}</h2>
-            <p>{t.unavailableDescription}</p>
-            <Button onClick={() => query.refetch()} disabled={query.isFetching}>{copy.states.retry}</Button>
-          </Card>
-        ) : (
-          <>
-            <div className="reliability-toolbar">
-              <span>{t.asOf}: {formatReportDate(report.asOf)} · {t.albertaTime}</span>
-              <Button variant="ghost" onClick={() => query.refetch()} disabled={query.isFetching}>{t.refresh}</Button>
-            </div>
-            <Card className="reliability-section">
-              <h2>{t.coverageTitle}</h2>
-              <Selector label={t.period} values={RELIABILITY_WINDOWS} selected={days} setSelected={setDays} unit={t.days} />
-              <div className="reliability-counts" aria-live="polite">
-                <EvidenceCount label={t.issued} value={selectedWindow.horizons.reduce((a, h) => a + h.issued, 0)} />
-                <EvidenceCount label={t.verified} value={selectedWindow.horizons.reduce((a, h) => a + h.outcomes, 0)} />
-                <EvidenceCount label={t.awaiting} value={selectedWindow.horizons.reduce((a, h) => a + h.issued - h.outcomes, 0)} />
-              </div>
-              <p>{t.countNote}</p>
-              {selectedWindow.horizons.every((item) => item.outcomes === 0) &&
-                <p className="reliability-notice" role="status">{t.noEvidence}</p>}
-              <h3>{t.horizon}</h3>
-              <div className="reliability-horizon-grid" role="group" aria-label={t.horizon}>
-                {selectedWindow.horizons.map((item) => (
-                  <button type="button" className="reliability-horizon" key={item.horizonHours}
-                    aria-pressed={horizonHours === item.horizonHours}
-                    onClick={() => setHorizonHours(item.horizonHours)}>
-                    <span>+{item.horizonHours} h</span>
-                    <strong>{formatNumber(item.outcomes, 0)} / {formatNumber(item.issued, 0)}</strong>
-                    <small>{t.verifiedIssued}</small>
-                  </button>
-                ))}
-              </div>
-              <p>{t.supportNote} {formatNumber(report.minimumOutcomes, 0)} · {t.eventSupport} {formatNumber(report.minimumEvents, 0)}</p>
-            </Card>
-            <ModelEvidence horizon={horizon} />
-            <DriftEvidence drift={report.drift} horizonHours={horizonHours} />
-            <p className="reliability-disclaimer">{t.finalNote}</p>
-          </>
-        )}
-    </div>
-  );
+  const [params] = useSearchParams();
+
+  return params.get("view") === "technical"
+    ? <TechnicalReport />
+    : <PublicForecastResults />;
 }

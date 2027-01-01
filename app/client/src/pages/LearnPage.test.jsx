@@ -22,10 +22,11 @@ describe("LearnPage", () => {
     const user = userEvent.setup();
 
     render(<LearnPage />);
+    expect(screen.getByRole("heading", { name: "How forecasts work" })).toBeVisible();
 
     expect(
       screen.getByRole("heading", {
-        name: "Understand WattWise",
+        name: "Understand the electricity market",
       }),
     ).toBeInTheDocument();
 
@@ -69,19 +70,19 @@ describe("LearnPage", () => {
 
     await user.click(
       screen.getByRole("tab", {
-        name: "Okay time",
+        name: "Stable prices",
       }),
     );
 
     expect(
       screen.getByRole("tab", {
-        name: "Okay time",
+        name: "Stable prices",
       }),
     ).toHaveAttribute("aria-selected", "true");
 
     expect(
       screen.getByText(
-        "Prices are acceptable. You can use electricity if needed, although a better forecast time may be available.",
+        "Estimated prices remain relatively similar.",
       ),
     ).toBeInTheDocument();
 
@@ -98,6 +99,6 @@ describe("LearnPage", () => {
       screen.getByRole("link", {
         name: "View today’s outlook",
       }),
-    ).toHaveAttribute("href", "/today");
+    ).toHaveAttribute("href", "/");
   });
 });

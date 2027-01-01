@@ -14,53 +14,23 @@ def load_json(path: str) -> dict:
 
 
 def test_web_railway_configuration() -> None:
-  config = load_json(
-    "railway.json"
-  )
+    """Verify the existing Docker deployment until its replacement."""
 
-  assert (
-    config["build"]["builder"]
-    == "RAILPACK"
-  )
+    config = load_json("railway.json")
+    dockerfile = (ROOT / "Dockerfile.web").read_text()
 
-  assert (
-    "app/server"
-    in config["build"]["buildCommand"]
-  )
+    assert config["build"]["builder"] == "DOCKERFILE"
+    assert config["build"]["dockerfilePath"] == "Dockerfile.web"
 
-  assert (
-    "app/client"
-    in config["build"]["buildCommand"]
-  )
+    assert "COPY app/client/" in dockerfile
+    assert "COPY app/server/" in dockerfile
+    assert "RUN npm run build" in dockerfile
+    assert "RUN npm ci --omit=dev" in dockerfile
 
-  assert config[
-    "deploy"
-  ][
-    "preDeployCommand"
-  ] == (
-    "npm --prefix app/server "
-    "run migrate:prod"
-  )
-
-  assert config[
-    "deploy"
-  ][
-    "startCommand"
-  ] == (
-    "npm --prefix app/server start"
-  )
-
-  assert config[
-    "deploy"
-  ][
-    "healthcheckPath"
-  ] == "/api/v1/health"
-
-  assert config[
-    "deploy"
-  ][
-    "restartPolicyType"
-  ] == "ON_FAILURE"
+    assert config["deploy"]["preDeployCommand"] == "npm run migrate:prod"
+    assert config["deploy"]["startCommand"] == "npm start"
+    assert config["deploy"]["healthcheckPath"] == "/api/v1/health"
+    assert config["deploy"]["restartPolicyType"] == "ON_FAILURE"
 
 
 def test_migration_cli_is_available_in_production() -> None:
