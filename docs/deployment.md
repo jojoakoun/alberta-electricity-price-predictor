@@ -61,3 +61,39 @@ through the database migration tooling. No major dependency
 downgrade is applied automatically. Production deployment
 requires review of these findings and the migration execution
 boundary.
+
+
+## Cloudflare deployment
+
+The application uses an on-demand web container and an hourly
+prediction container. PostgreSQL is hosted externally.
+
+Database credentials, the AESO API key and the model release
+URL are configured as Cloudflare secrets.
+
+Validate the configuration:
+
+    npm ci
+    npm run cloudflare:check
+
+Deployment is an explicit operation:
+
+    npm run cloudflare:deploy
+
+GitHub Actions verifies the application without automatically
+deploying it or executing protected final-test evaluations.
+
+
+## Deployment tooling security
+
+Wrangler is installed as a development-only dependency.
+The deployment tooling audit reports residual high-severity
+findings through Wrangler, Miniflare and ws.
+
+These tools are excluded from both production application
+containers. Their local development servers must not be
+exposed publicly. The findings remain subject to review
+and compatible upstream security updates.
+
+A forced downgrade to an incompatible Wrangler version
+is not used as an automatic remediation.
