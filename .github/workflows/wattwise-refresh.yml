@@ -1,0 +1,64 @@
+name: WattWise Hourly Refresh
+
+on:
+  schedule:
+    - cron: "7 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wattwise-production-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: requirements-runtime.txt
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: app/server/package-lock.json
+
+      - name: Install PostgreSQL client library
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libpq5
+
+      - name: Install runtime dependencies
+        run: |
+          python -m pip install -r requirements-runtime.txt
+          python -m pip install --no-deps -e .
+          npm --prefix app/server ci --omit=dev
+
+      - name: Refresh market data and existing predictions
+        env:
+          DATABASE_URL: ${{ secrets.WATTWISE_DATABASE_URL }}
+          AESO_API_SUBSCRIPTION_KEY: ${{ secrets.WATTWISE_AESO_API_KEY }}
+          CF_API_TOKEN: ${{ secrets.WATTWISE_CF_TOKEN }}
+          CF_ACCOUNT_ID: ${{ vars.WATTWISE_CF_ACCOUNT_ID }}
+          CF_MODELS_KV_ID: ${{ vars.WATTWISE_CF_MODELS_KV_ID }}
+          MODEL_KEY: ${{ vars.WATTWISE_MODEL_KEY }}
+          MODEL_RELEASE_SHA256: ${{ vars.WATTWISE_MODEL_SHA256 }}
+        run: python cloudflare/run_predictions.py
+
+      - name: Publish verified API responses
+        env:
+          DATABASE_URL: ${{ secrets.WATTWISE_DATABASE_URL }}
+          CF_API_TOKEN: ${{ secrets.WATTWISE_CF_TOKEN }}
+          CF_ACCOUNT_ID: ${{ vars.WATTWISE_CF_ACCOUNT_ID }}
+          CF_PUBLIC_KV_ID: ${{ vars.WATTWISE_CF_PUBLIC_KV_ID }}
+        run: node cloudflare/publish.mjs

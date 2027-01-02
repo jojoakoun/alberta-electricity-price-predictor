@@ -3,55 +3,17 @@
   "name": "wattwise",
   "main": "cloudflare/index.js",
   "compatibility_date": "2026-12-31",
-  "observability": {
-    "enabled": true
+  "workers_dev": true,
+  "assets": {
+    "directory": "./app/client/dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
   },
-  "triggers": {
-    "crons": ["10 * * * *"]
-  },
-  "containers": [
+  "kv_namespaces": [
     {
-      "class_name": "WebContainer",
-      "scheduling_policy": "durable_object",
-      "images": {
-        "base": {
-          "dockerfile": "./Dockerfile.web"
-        }
-      }
-    },
-    {
-      "class_name": "PredictionContainer",
-      "scheduling_policy": "durable_object",
-      "images": {
-        "base": {
-          "dockerfile": "./Dockerfile.worker"
-        }
-      }
+      "binding": "PUBLIC_API",
+      "id": "62a2f3540d8a40dab0609cd0a7b9a888"
     }
-  ],
-  "durable_objects": {
-    "bindings": [
-      {
-        "name": "WEB_CONTAINER",
-        "class_name": "WebContainer"
-      },
-      {
-        "name": "PREDICTION_CONTAINER",
-        "class_name": "PredictionContainer"
-      }
-    ]
-  },
-  "exports": {
-    "WebContainer": {
-      "type": "durable-object",
-      "storage": "sqlite"
-    },
-    "PredictionContainer": {
-      "type": "durable-object",
-      "storage": "sqlite"
-    }
-  },
-  "vars": {
-    "MODEL_RELEASE_SHA256": "ce26eb55027feddaab241f31753d8880edd3b3c9b2452b75612936780b58e6ad"
-  }
+  ]
 }

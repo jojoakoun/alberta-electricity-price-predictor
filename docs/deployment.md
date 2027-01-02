@@ -1,99 +1,94 @@
-# Deployment Requirements
+# WattWise deployment
 
-The target platform is Cloudflare.
+## Production architecture
 
-Deployment has not yet been completed or validated.
+WattWise uses free-tier services:
 
-## Runtime Components
+- Cloudflare Workers Static Assets for the React application.
+- Cloudflare Workers KV for public API snapshots.
+- A separate KV namespace for private verified model releases.
+- Neon PostgreSQL for operational data.
+- GitHub Actions for hourly Python prediction and API publication.
 
-- Public web frontend and Express API.
-- PostgreSQL database.
-- Python prediction worker.
-- Scheduled prediction execution.
-- Verified active model artifacts.
-- Secure environment configuration.
+The existing Express backend generates public API responses during
+the scheduled workflow. It is not hosted continuously in production.
 
-A static frontend alone cannot generate fresh predictions.
+## Scheduled refresh
 
-## Configuration
+The workflow runs at minute 7 of each hour and can be started manually.
+It downloads the checksum-verified model release, executes the existing
+prediction pipeline and publishes the complete public API snapshot.
 
-Required private configuration includes database credentials,
-the AESO subscription key, private analytics configuration,
-and model release settings when applicable.
+No automatic model training or model promotion is performed.
 
-See .env.example.
+GitHub scheduling may be delayed. Public repository schedules may
+be disabled after 60 days of inactivity.
 
-## Release Acceptance
+Forecast target eligibility is recalculated at request time.
+Expired targets cannot be selected as planning opportunities.
+Snapshots older than two hours are rejected.
 
-1. Apply database migrations.
-2. Install verified model artifacts.
-3. Execute the prediction pipeline.
-4. Confirm all five forecast horizons.
-5. Verify API health and public routes.
-6. Confirm scheduled prediction updates.
-7. Verify responsive desktop and mobile layouts.
-8. Review dependency security findings.
-9. Publish the validated URL in the portfolio.
+Historical evaluation evidence remains separate from operational
+forecast monitoring.
 
-The previous WattWise hosting service must remain available until
-its replacement is validated.
+## Secrets
 
-Provider-specific instructions will be added after the Cloudflare
-deployment architecture has been implemented and verified.
+Configure GitHub repository secrets:
 
-## Production dependency scope
+- WATTWISE_DATABASE_URL
+- WATTWISE_AESO_API_KEY
+- WATTWISE_CF_TOKEN
 
-The Python worker installs `requirements-runtime.txt`.
-Local development and research use `requirements.txt`, which
-includes the same runtime dependencies plus visualization and
-testing tools.
+Configure GitHub repository variables:
 
-Matplotlib, Pillow and Pytest are not required by the production
-prediction worker. The worker image includes the PostgreSQL
-client library required by Psycopg.
+- WATTWISE_CF_ACCOUNT_ID
+- WATTWISE_CF_MODELS_KV_ID
+- WATTWISE_CF_PUBLIC_KV_ID
+- WATTWISE_MODEL_KEY
+- WATTWISE_MODEL_SHA256
 
-The model release must be provisioned separately through the
-verified release workflow. Model artifacts and environment
-secrets are not committed to Git.
+Never commit secret values or private model archives.
+Renew credentials before expiry and rotate exposed credentials.
 
-The Node dependency audit reports residual moderate findings
-through the database migration tooling. No major dependency
-downgrade is applied automatically. Production deployment
-requires review of these findings and the migration execution
-boundary.
+## Local development
 
+The existing local PostgreSQL, React and Express workflow is preserved.
 
-## Cloudflare deployment
+    make setup
+    make dev
+    make refresh
+    make test
 
-The application uses an on-demand web container and an hourly
-prediction container. PostgreSQL is hosted externally.
-
-Database credentials, the AESO API key and the model release
-URL are configured as Cloudflare secrets.
-
-Validate the configuration:
+## Release procedure
 
     npm ci
+    npm --prefix app/client ci
+    npm --prefix app/client run build
+    node --test cloudflare/index.test.js
     npm run cloudflare:check
 
-Deployment is an explicit operation:
+After CI succeeds, run the hourly refresh workflow manually.
+Verify its published snapshot before deploying:
 
     npm run cloudflare:deploy
 
-GitHub Actions verifies the application without automatically
-deploying it or executing protected final-test evaluations.
+Then verify the public API, desktop and mobile application,
+all forecast horizons and the reliability report.
 
+## Production boundaries
 
-## Deployment tooling security
+The public worker does not access private model storage.
+It does not retain visitor analytics or expose private analytics routes.
 
-Wrangler is installed as a development-only dependency.
-The deployment tooling audit reports residual high-severity
-findings through Wrangler, Miniflare and ws.
+Cloudflare Containers are not enabled.
+Previous Docker configurations remain in the repository for historical
+and optional local use.
 
-These tools are excluded from both production application
-containers. Their local development servers must not be
-exposed publicly. The findings remain subject to review
-and compatible upstream security updates.
+The production Python environment uses requirements-runtime.txt.
+Research dependencies and testing tools remain local.
 
-A forced downgrade to an incompatible Wrangler version
-is not used as an automatic remediation.
+Wrangler is development tooling. Previously reported residual
+dependency findings remain subject to compatible upstream updates.
+
+Monitor all free-tier service quotas. Do not upgrade automatically.
+Keep any previous deployment until the replacement is validated.

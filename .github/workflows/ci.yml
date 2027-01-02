@@ -59,6 +59,9 @@ jobs:
       - name: Verify deployment source
         run: |
           node --check cloudflare/index.js
+          node --test cloudflare/index.test.js
+          node --check cloudflare/publish.mjs
+          python -m py_compile cloudflare/run_predictions.py
 
       - name: Verify dependency security
         run: |
