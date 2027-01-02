@@ -1,141 +1,189 @@
-import { DurableObject } from "cloudflare:workers";
+import freshness from "../app/server/src/utils/freshness.js";
+import selection from "../app/server/src/domain/today-selection.js";
+import forecastTime from "../app/server/src/utils/forecast-time.js";
 
-const WEB_PORT = 8000;
-const WEB_IDLE_TIMEOUT = 60_000;
+const HOUR = 3_600_000;
+const MAX_SNAPSHOT_AGE = 2 * HOUR;
 
-function requiredEnvironment(env, names) {
-  const values = {};
+const HORIZONS = [1, 3, 6, 12, 24];
+const PERIODS = [7, 30, 90];
 
-  for (const name of names) {
-    if (typeof env[name] !== "string" || !env[name]) {
-      throw new Error(`Missing production configuration: ${name}`);
-    }
+const PUBLIC_ROUTES = new Set([
+  "/api/v1/health",
+  "/api/v1/now",
+  "/api/v1/today",
+  "/api/v1/market-history",
+  "/api/v1/forecast-reliability",
+]);
 
-    values[name] = env[name];
-  }
-
-  return values;
+function json(data, status = 200) {
+  return Response.json(data, {
+    status,
+    headers: {
+      "Cache-Control": "no-store",
+      "X-Content-Type-Options": "nosniff",
+    },
+  });
 }
 
-/**
- * Start the web application on demand and forward HTTP requests.
- */
-export class WebContainer extends DurableObject {
-  starting;
+function error(code, message, status) {
+  return json({ error: { code, message } }, status);
+}
 
-  async ensureReady() {
-    const container = this.ctx.container;
+// Keep the original model values while recalculating time eligibility.
+function prepareToday(data, now) {
+  const currentHour = Math.floor(now.getTime() / HOUR) * HOUR;
 
-    if (!container.running) {
-      container.start({
-        image: container.images.base,
-        instance: "basic",
-        enableInternet: true,
-        env: {
-          ...requiredEnvironment(this.env, ["DATABASE_URL"]),
-          NODE_ENV: "production",
-          PORT: String(WEB_PORT),
-        },
+  const forecasts = data.forecasts.map((point) => ({
+    ...point,
+    temporalWordingKey: forecastTime.getTemporalWordingKey(
+      point.targetTimeUtc,
+      now,
+    ),
+  }));
+
+  const future = selection.getFutureForecasts(forecasts, now);
+  const best = selection.selectBestTime(future);
+
+  const currentPriceAvailable =
+    data.currentPriceSourceAtUtc &&
+    Date.parse(data.currentPriceSourceAtUtc) >= currentHour;
+
+  const currentPrice = currentPriceAvailable
+    ? data.currentPriceCents
+    : null;
+
+  const age = freshness.getPredictionFreshness(
+    data.generatedAt,
+    now,
+  );
+
+  return {
+    ...data,
+    ...age,
+    stale: age.stale ||
+      Date.parse(data.generatedAt) < currentHour,
+    forecasts,
+    currentPriceCents: currentPrice,
+    currentPriceKind: currentPriceAvailable
+      ? data.currentPriceKind : null,
+    currentPriceSourceAtUtc: currentPriceAvailable
+      ? data.currentPriceSourceAtUtc : null,
+    currentObservedAtUtc: currentPriceAvailable
+      ? data.currentObservedAtUtc : null,
+    futureForecastStatus:
+      selection.classifyFutureForecastStatus(future, best),
+    ...selection.compareForecastWithObservedPrice(
+      best,
+      currentPrice,
+    ),
+    bestTime: best ? {
+      horizonHours: best.horizonHours,
+      targetTimeUtc: best.targetTimeUtc,
+      targetTimeLocal: best.targetTimeLocal,
+      priceCents: best.priceCents,
+      recommendation: best.recommendation,
+    } : null,
+  };
+}
+
+export async function handleRequest(
+  request,
+  env,
+  now = new Date(),
+) {
+  const url = new URL(request.url);
+
+  if (!url.pathname.startsWith("/api/")) {
+    return env.ASSETS.fetch(request);
+  }
+
+  // Public deployment does not retain visitor analytics.
+  if (
+    url.pathname === "/api/v1/analytics/events" &&
+    request.method === "POST"
+  ) {
+    return new Response(null, { status: 204 });
+  }
+
+  if (request.method !== "GET") {
+    return error("METHOD_NOT_ALLOWED", "GET required.", 405);
+  }
+
+  let key = url.pathname;
+
+  if (key === "/api/v1/forecast-outcomes") {
+    const horizon = Number(url.searchParams.get("horizon") ?? 1);
+    const days = Number(url.searchParams.get("days") ?? 30);
+
+    if (!HORIZONS.includes(horizon) || !PERIODS.includes(days)) {
+      return error("INVALID_SELECTION", "Invalid selection.", 400);
+    }
+
+    key += `?horizon=${horizon}&days=${days}`;
+
+  } else if (!PUBLIC_ROUTES.has(key)) {
+    return error("NOT_FOUND", "Resource not found.", 404);
+  }
+
+  try {
+    const snapshot = await env.PUBLIC_API.get("current", "json");
+
+    const age = snapshot
+      ? now.getTime() - Date.parse(snapshot.publishedAt)
+      : Infinity;
+
+    if (!Number.isFinite(age) || age < 0 || age > MAX_SNAPSHOT_AGE) {
+      return error(
+        "DATA_UNAVAILABLE",
+        "Waiting for an updated market report.",
+        503,
+      );
+    }
+
+    const data = snapshot.responses[key];
+
+    if (!data) {
+      return error("DATA_UNAVAILABLE", "Report unavailable.", 503);
+    }
+
+    if (key === "/api/v1/today") {
+      return json(prepareToday(data, now));
+    }
+
+    if (key === "/api/v1/now") {
+      const status = freshness.getObservedPriceFreshness(
+        data.price.sourceAtUtc,
+        now,
+      );
+
+      return json({
+        ...data,
+        ...status,
+        stale: status.stale ||
+          Date.parse(data.price.sourceAtUtc) <
+          Math.floor(now.getTime() / HOUR) * HOUR,
       });
     }
 
-    await container.setInactivityTimeout(WEB_IDLE_TIMEOUT);
-
-    const port = container.getTcpPort(WEB_PORT);
-
-    for (let attempt = 0; attempt < 100; attempt += 1) {
-      try {
-        const response = await port.fetch("http://container/", {
-          signal: AbortSignal.timeout(1000),
-        });
-
-        await response.body?.cancel();
-
-        if (response.ok) {
-          return;
-        }
-      } catch {
-        // The HTTP server may still be starting.
-      }
-
-      await scheduler.wait(250);
-    }
-
-    throw new Error("The WattWise web container did not become ready.");
-  }
-
-  async fetch(request) {
-    this.starting ??= this.ensureReady().finally(() => {
-      this.starting = undefined;
-    });
-
-    await this.starting;
-
-    const url = new URL(request.url);
-    url.protocol = "http:";
-    url.host = "container";
-
-    const forwarded = new Request(url, request);
-    forwarded.headers.delete("host");
-
-    return this.ctx.container.getTcpPort(WEB_PORT).fetch(forwarded);
-  }
-}
-
-/**
- * Run a single prediction cycle without overlapping scheduled runs.
- */
-export class PredictionContainer extends DurableObject {
-  currentRun;
-
-  run() {
-    this.currentRun ??= this.runOnce().finally(() => {
-      this.currentRun = undefined;
-    });
-
-    return this.currentRun;
-  }
-
-  async runOnce() {
-    const container = this.ctx.container;
-
-    if (!container.running) {
-      container.start({
-        image: container.images.base,
-        instance: "basic",
-        enableInternet: true,
-        env: requiredEnvironment(this.env, [
-          "DATABASE_URL",
-          "AESO_API_SUBSCRIPTION_KEY",
-          "MODEL_RELEASE_URL",
-          "MODEL_RELEASE_SHA256",
-        ]),
+    if (key === "/api/v1/health") {
+      return json({
+        ...data,
+        snapshotAt: snapshot.publishedAt,
       });
     }
 
-    await container.monitor();
+    return json(data);
+
+  } catch {
+    return error(
+      "DATA_UNAVAILABLE",
+      "Market information is temporarily unavailable.",
+      503,
+    );
   }
 }
 
 export default {
-  async fetch(request, env) {
-    try {
-      return await env.WEB_CONTAINER
-        .getByName("web")
-        .fetch(request);
-    } catch {
-      return new Response("WattWise is temporarily unavailable.", {
-        status: 503,
-        headers: {
-          "Content-Type": "text/plain; charset=utf-8",
-        },
-      });
-    }
-  },
-
-  async scheduled(controller, env) {
-    await env.PREDICTION_CONTAINER
-      .getByName("hourly-prediction")
-      .run();
-  },
+  fetch: (request, env) => handleRequest(request, env),
 };
